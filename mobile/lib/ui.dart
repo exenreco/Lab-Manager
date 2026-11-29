@@ -264,9 +264,13 @@ class Avatar extends StatelessWidget {
       const Color(0xff5a4c68),
       const Color(0xff4a606b),
     ][index.clamp(0, 4)],
-    child: Text(
-      avatarNames[index.clamp(0, 4)][0],
-      style: const TextStyle(color: Colors.white),
+    child: ClipOval(
+      child: SvgPicture.asset(
+        'assets/icons/avatar-${index.clamp(0, 4) + 1}.svg',
+        width: 40,
+        height: 40,
+        semanticsLabel: 'Avatar ${index.clamp(0, 4) + 1}',
+      ),
     ),
   );
 }

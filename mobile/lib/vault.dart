@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'device.dart';
+import 'biometrics.dart';
 import 'transfer.dart';
 
 const recoveryQuestions = [
@@ -69,19 +70,25 @@ Future<Map<String, dynamic>> openJson(List<int> bytes, SecretKey key) async {
 
 class LocalVault extends ChangeNotifier {
   final FlutterSecureStorage secure;
+  final BiometricGate biometrics;
   final Future<Directory> Function() directory;
   LocalVault({
     FlutterSecureStorage? secure,
+    BiometricGate? biometrics,
     Future<Directory> Function()? directory,
   }) : secure = secure ?? const FlutterSecureStorage(),
+       biometrics = biometrics ?? DeviceBiometrics(),
        directory = directory ?? getApplicationSupportDirectory;
   SecretKey? _key;
   late File _file;
   Map<String, dynamic> _data = {'accounts': <String, dynamic>{}};
   String? username;
+  String? lastUsername;
+  int _authEpoch = 0;
   bool ready = false;
   bool _disposed = false;
   Future<void> _pending = Future.value();
+  Future<void> _sessionPending = Future.value();
   Map<String, dynamic> get _accounts =>
       Map<String, dynamic>.from(_data['accounts'] as Map);
   Map<String, dynamic> get account =>
@@ -98,6 +105,100 @@ class LocalVault extends ChangeNotifier {
   int get avatar => username == null ? 0 : account['avatar'] as int? ?? 0;
   bool get hasAccounts => _accounts.isNotEmpty;
   List<String> get usernames => _accounts.keys.toList()..sort();
+
+  Future<void> _session(Future<void> Function() operation) {
+    final next = _sessionPending.then((_) => operation());
+    _sessionPending = next.catchError((Object _) {});
+    return next;
+  }
+
+  Future<void> _acceptSession(int epoch, String user, bool remember) =>
+      _session(() async {
+        if (epoch != _authEpoch || !_accounts.containsKey(user)) {
+          throw StateError('Your session changed. Please try again.');
+        }
+        if (remember && !biometricEnabledFor(user)) {
+          await secure.write(key: 'lab-manager-mobile-session-v1', value: user);
+        } else {
+          await secure.delete(key: 'lab-manager-mobile-session-v1');
+        }
+        await secure.write(key: 'lab-manager-mobile-last-user-v1', value: user);
+        if (epoch != _authEpoch) {
+          await secure.delete(key: 'lab-manager-mobile-session-v1');
+          throw StateError('Your session changed. Please try again.');
+        }
+        lastUsername = user;
+        username = user;
+        if (!_disposed) notifyListeners();
+      });
+
+  bool biometricEnabledFor(String user) =>
+      (_accounts[user.trim().toLowerCase()] as Map?)?['biometric'] == true;
+  bool get biometricEnabled =>
+      username != null && biometricEnabledFor(username!);
+  bool get needsWalkthrough =>
+      username != null && (account['walkthroughVersion'] as int? ?? 1) < 1;
+  Future<void> completeWalkthrough() =>
+      _replace(username!, {'walkthroughVersion': 1});
+  Future<void> setAvatar(int avatar) {
+    if (avatar < 0 || avatar > 4) {
+      throw const FormatException('Choose one of the five avatars.');
+    }
+    return _replace(username!, {'avatar': avatar});
+  }
+
+  Future<void> setBiometrics(bool enabled) async {
+    final user = username;
+    final epoch = _authEpoch;
+    if (user == null) throw StateError('Sign in with your password first.');
+    if (enabled) {
+      if (!await biometrics.available()) {
+        throw const FormatException(
+          'Set up Face ID or fingerprint in your phone settings first.',
+        );
+      }
+      if (!await biometrics.authenticate(
+        'Enable biometric sign-in for $user',
+      )) {
+        throw const FormatException('Biometric setup was cancelled.');
+      }
+    }
+    if (username != user || epoch != _authEpoch) {
+      throw StateError('Your session changed. Please try again.');
+    }
+    await _session(() => secure.delete(key: 'lab-manager-mobile-session-v1'));
+    await _edit(user, (value) {
+      if (username != user || epoch != _authEpoch) {
+        throw StateError('Your session changed. Please try again.');
+      }
+      value['biometric'] = enabled;
+    });
+  }
+
+  Future<void> biometricSignIn(String user) async {
+    user = user.trim().toLowerCase();
+    final epoch = ++_authEpoch;
+    if (username != null || !biometricEnabledFor(user)) {
+      throw const FormatException(
+        'Sign in with your password to enable biometrics.',
+      );
+    }
+    if (!await biometrics.available()) {
+      throw const FormatException(
+        'No enrolled biometrics are available. Use your password.',
+      );
+    }
+    final accepted = await biometrics.authenticate(
+      'Sign in to Lab Manager as $user',
+    );
+    if (!accepted) {
+      throw const FormatException('Biometric sign-in was cancelled.');
+    }
+    if (epoch != _authEpoch || username != null || !biometricEnabledFor(user)) {
+      throw StateError('Your session changed. Please try again.');
+    }
+    await _acceptSession(epoch, user, false);
+  }
 
   Future<void> load() async {
     final root = await directory();
@@ -126,7 +227,13 @@ class LocalVault extends ChangeNotifier {
       }
     }
     final remembered = await secure.read(key: 'lab-manager-mobile-session-v1');
-    if (remembered != null && _accounts.containsKey(remembered)) {
+    lastUsername = await secure.read(key: 'lab-manager-mobile-last-user-v1');
+    if (!_accounts.containsKey(lastUsername)) {
+      lastUsername = usernames.firstOrNull;
+    }
+    if (remembered != null &&
+        _accounts.containsKey(remembered) &&
+        !biometricEnabledFor(remembered)) {
       username = remembered;
     }
     ready = true;
@@ -155,7 +262,11 @@ class LocalVault extends ChangeNotifier {
 
   Future<void> _edit(String user, void Function(Map<String, dynamic>) change) {
     return _transaction((accounts) {
-      final value = Map<String, dynamic>.from(accounts[user] as Map? ?? {});
+      final raw = accounts[user];
+      if (raw is! Map) {
+        throw StateError('This local account is no longer available.');
+      }
+      final value = Map<String, dynamic>.from(raw);
       change(value);
       accounts[user] = value;
     });
@@ -192,7 +303,7 @@ class LocalVault extends ChangeNotifier {
       );
     }
     final salt = await (await _cipher.newSecretKey()).extractBytes();
-    await _replace(user, {
+    final record = <String, dynamic>{
       'salt': base64Encode(salt),
       'password': await passwordHash(password, salt),
       'questions': questions,
@@ -202,6 +313,8 @@ class LocalVault extends ChangeNotifier {
         ),
       ),
       'avatar': avatar,
+      'biometric': false,
+      'walkthroughVersion': 0,
       'devices': [],
       'monitoring': {},
       'icons': {},
@@ -209,11 +322,18 @@ class LocalVault extends ChangeNotifier {
       'credentials': {},
       'failures': 0,
       'blocked': 0,
+    };
+    await _transaction((accounts) {
+      if (accounts.containsKey(user)) {
+        throw const FormatException('That account already exists.');
+      }
+      accounts[user] = record;
     });
     await signIn(user, password, remember);
   }
 
   Future<void> signIn(String user, String password, bool remember) async {
+    final epoch = ++_authEpoch;
     user = user.trim().toLowerCase();
     final raw = _accounts[user];
     if (raw is! Map) {
@@ -242,16 +362,11 @@ class LocalVault extends ChangeNotifier {
       });
       throw const FormatException('Incorrect username or password.');
     }
-    value['failures'] = 0;
-    value['blocked'] = 0;
-    await _replace(user, {'failures': 0, 'blocked': 0});
-    if (remember) {
-      await secure.write(key: 'lab-manager-mobile-session-v1', value: user);
-    } else {
-      await secure.delete(key: 'lab-manager-mobile-session-v1');
+    if (epoch != _authEpoch) {
+      throw StateError('Your session changed. Please try again.');
     }
-    username = user;
-    notifyListeners();
+    await _replace(user, {'failures': 0, 'blocked': 0});
+    await _acceptSession(epoch, user, remember);
   }
 
   List<int> questions(String user) => List<int>.from(
@@ -290,18 +405,26 @@ class LocalVault extends ChangeNotifier {
     }
     value['password'] = await passwordHash(password, salt);
     value['blocked'] = 0;
-    await _replace(user, {'password': value['password'], 'blocked': 0});
-    await secure.delete(key: 'lab-manager-mobile-session-v1');
+    await _replace(user, {
+      'password': value['password'],
+      'blocked': 0,
+      'biometric': false,
+    });
+    await signOut();
   }
 
   Future<void> signOut() async {
-    await secure.delete(key: 'lab-manager-mobile-session-v1');
-    username = null;
-    notifyListeners();
+    _authEpoch++;
+    await _session(() async {
+      await secure.delete(key: 'lab-manager-mobile-session-v1');
+      username = null;
+      if (!_disposed) notifyListeners();
+    });
   }
 
   Future<void> removeAccount() async {
     final user = username;
+    _authEpoch++;
     await _transaction((accounts) => accounts.remove(user));
     await signOut();
   }

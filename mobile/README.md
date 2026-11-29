@@ -5,6 +5,8 @@ Android and iOS companion apps with the desktop's dark gray/green styling, respo
 ## Included
 
 - Encrypted local accounts and inventories. AES-256-GCM protects the vault; its random key stays in Android secure storage / iOS Keychain. Password and recovery-answer verifiers use salted PBKDF2-HMAC-SHA256 (210,000 iterations). Two security questions support local password reset. Automatic sign-in is optional.
+- Optional per-account Face ID / fingerprint sign-in uses the phone's native biometric prompt. Enable it in Profile after password sign-in and enroll biometrics in the OS first. Password fallback remains available; enabling biometrics clears automatic sign-in. Recovery disables biometrics until re-enabled. No facial images or fingerprints are stored by Lab Manager.
+- First-use walkthrough opens for newly registered users, with replay from the route icon beside Help's close button. Five SVG portrait avatars are available in registration and Profile.
 - Devices: add one/many IPs, edit OS/icon/ports/SSH account, groups/tags/notes, search, pagination, browser links and removal confirmation.
 - Foreground reachability monitoring: TCP web/SSH checks, online/offline badges, sampled availability and bounded check-duration history. Checks pause in the background. These are service reachability checks, not authenticated HTTP health or continuous uptime.
 - Private IPv4 subnet discovery checks ports 22/80/443/8006; the user must select discovered devices before saving.
@@ -19,7 +21,7 @@ This first mobile alpha does not provide a local Android/iOS system shell, unatt
 
 Use Flutter **3.47.4** / Dart 3.13.3. `flutter pub get`, `flutter analyze`, `flutter test`.
 
-- Android: `flutter build apk --release`. Minimum SDK 23, target SDK 36. The initial APK uses Flutter's development signing configuration and is a **test build**, not a production/store release. Its CI-generated development key is not a persistent release identity; a later test build may require uninstalling the old one. Export backups first. Configure a persistent private signing key before public distribution.
+- Android: `flutter build apk --release`. Minimum SDK 24, target SDK 36. The initial APK uses Flutter's development signing configuration and is a **test build**, not a production/store release. Its CI-generated development key is not a persistent release identity; a later test build may require uninstalling the old one. Export backups first. Configure a persistent private signing key before public distribution. Emulator profiles also have separate storage: switching profiles does not migrate or delete accounts. Keep the same profile and signing identity for updates; use the in-app export to move device inventories.
 - iOS 15+: on a Mac, `flutter build ios --release --no-codesign`, then `flutter build ios --simulator --debug --no-codesign`. The first produces an **unsigned device app** requiring Apple Developer signing/provisioning before physical-device installation. The simulator app is a separate build; it cannot be installed on an iPhone. Open `ios/Runner.xcworkspace` to configure a team when signing credentials are available.
 
 The **Android and iOS builds** GitHub Actions workflow creates a verified test-signed APK and unsigned/simulator app ZIPs, with SHA-256 checksums. It does not publish to Google Play, TestFlight or the App Store.

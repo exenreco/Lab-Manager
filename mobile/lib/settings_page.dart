@@ -356,7 +356,8 @@ class _DeviceSearchState extends State<DeviceSearch> {
 }
 
 class HelpPanel extends StatefulWidget {
-  const HelpPanel({super.key});
+  final VoidCallback onWalkthrough;
+  const HelpPanel({super.key, required this.onWalkthrough});
   @override
   State<HelpPanel> createState() => _HelpPanelState();
 }
@@ -413,6 +414,11 @@ class _HelpPanelState extends State<HelpPanel> {
         Row(
           children: [
             const Expanded(child: Text('Help', style: TextStyle(fontSize: 20))),
+            IconButton(
+              tooltip: 'Start walkthrough',
+              onPressed: widget.onWalkthrough,
+              icon: const Glyph('route'),
+            ),
             IconButton(
               onPressed: () => Navigator.pop(context),
               tooltip: 'Close',

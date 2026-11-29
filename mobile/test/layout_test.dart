@@ -7,6 +7,8 @@ import 'package:lab_manager_mobile/auth_page.dart';
 import 'package:lab_manager_mobile/device.dart';
 import 'package:lab_manager_mobile/devices_page.dart';
 import 'package:lab_manager_mobile/health.dart';
+import 'package:lab_manager_mobile/walkthrough.dart';
+import 'package:lab_manager_mobile/profile_panel.dart';
 import 'package:lab_manager_mobile/monitoring_page.dart';
 import 'package:lab_manager_mobile/mobile_footer.dart';
 import 'package:lab_manager_mobile/ui.dart';
@@ -68,6 +70,33 @@ void main() {
           }),
         ]);
       });
+      await tester.pumpWidget(
+        MaterialApp(theme: appTheme(), home: AuthPage(vault)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Saved local account'), findsOneWidget);
+      expect(find.text('mobile'), findsWidgets);
+      expect(tester.takeException(), isNull);
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: appTheme(),
+          home: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(20),
+              child: ProfilePanel(
+                vault: vault,
+                signOut: () async {},
+                removeAccount: () async {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Face ID / fingerprint sign-in'), findsOneWidget);
+      expect(tester.takeException(), isNull);
       final health = HealthMonitor(() => vault.devices);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -251,4 +280,47 @@ void main() {
     expect(find.text('Device settings'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'Walkthrough navigates all pages and completes on a narrow phone',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final pages = <int>[];
+      bool? completed;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: appTheme(),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () async {
+                  completed = await showPanel<bool>(
+                    context,
+                    Walkthrough(onPage: pages.add),
+                  );
+                },
+                child: const Text('Tour'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Tour'));
+      await tester.pumpAndSettle();
+      expect(find.text('Keep your lab in one place'), findsOneWidget);
+      for (var i = 1; i < Walkthrough.steps.length; i++) {
+        await tester.ensureVisible(find.text('Next'));
+        await tester.tap(find.text('Next'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+      expect(pages, [0, 1, 2, 3, 0]);
+      await tester.ensureVisible(find.text('Get started'));
+      await tester.tap(find.text('Get started'));
+      await tester.pumpAndSettle();
+      expect(completed, isTrue);
+    },
+  );
 }

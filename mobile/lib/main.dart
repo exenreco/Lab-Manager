@@ -18,6 +18,8 @@ import 'terminal_page.dart';
 import 'transfer.dart';
 import 'ui.dart';
 import 'vault.dart';
+import 'profile_panel.dart';
+import 'walkthrough.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -136,6 +138,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   final notices = ValueNotifier<List<Notice>>([]);
   int _page = 0;
   bool _foreground = true;
+  bool _tourOpen = false;
   static const titles = ['Devices', 'Monitoring', 'Terminals', 'Settings'];
   static const glyphs = ['server', 'activity', 'terminal', 'settings'];
   @override
@@ -143,6 +146,9 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     health.start();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.vault.needsWalkthrough) unawaited(walkthrough());
+    });
   }
 
   @override
@@ -251,45 +257,46 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     if (device != null && mounted) await terminals.open(context, device);
   }
 
+  Future<void> walkthrough() async {
+    if (_tourOpen || !mounted) return;
+    _tourOpen = true;
+    try {
+      final result = await showPanel<bool>(
+        context,
+        Walkthrough(
+          onPage: (page) {
+            if (mounted) setState(() => _page = page);
+          },
+        ),
+      );
+      if (result != null && mounted) await widget.vault.completeWalkthrough();
+    } catch (error) {
+      if (mounted) message(context, error);
+    } finally {
+      _tourOpen = false;
+    }
+  }
+
   void profile() {
     showPanel<void>(
       context,
-      Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Avatar(widget.vault.avatar),
-            title: Text(widget.vault.username ?? ''),
-            subtitle: const Text('Signed in as'),
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Glyph('log-out'),
-            title: const Text('Sign out'),
-            onTap: () async {
-              Navigator.pop(context);
-              await widget.vault.signOut();
-            },
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Glyph('trash-2'),
-            title: const Text('Remove account'),
-            onTap: () async {
-              Navigator.pop(context);
-              if (await confirm(
-                context,
-                'Remove this mobile account?',
-                'This account’s devices, credentials and trusted host keys will be removed from this device. Remote devices are unchanged.',
-                action: 'Remove account',
-              )) {
-                await widget.vault.removeAccount();
-              }
-            },
-          ),
-        ],
+      ProfilePanel(
+        vault: widget.vault,
+        signOut: () async {
+          Navigator.pop(context);
+          await widget.vault.signOut();
+        },
+        removeAccount: () async {
+          Navigator.pop(context);
+          if (await confirm(
+            context,
+            'Remove this mobile account?',
+            'This account’s devices, credentials and trusted host keys will be removed from this device. Remote devices are unchanged.',
+            action: 'Remove account',
+          )) {
+            await widget.vault.removeAccount();
+          }
+        },
       ),
     );
   }
@@ -362,12 +369,30 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
             IconButton(
               tooltip: 'Notifications',
               onPressed: notifications,
-              icon: const Glyph('bell'),
+              style: IconButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(44, 48),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              icon: const Glyph('bell', size: 22),
             ),
             IconButton(
               tooltip: 'Help',
-              onPressed: () => showPanel<void>(context, const HelpPanel()),
-              icon: const Glyph('circle-help'),
+              onPressed: () => showPanel<void>(
+                context,
+                HelpPanel(
+                  onWalkthrough: () {
+                    Navigator.pop(context);
+                    unawaited(walkthrough());
+                  },
+                ),
+              ),
+              style: IconButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(44, 48),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              icon: const Glyph('circle-help', size: 22),
             ),
             Padding(
               padding: const EdgeInsets.only(right: 8),

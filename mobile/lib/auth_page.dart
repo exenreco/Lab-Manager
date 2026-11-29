@@ -20,6 +20,27 @@ class _AuthPageState extends State<AuthPage> {
   bool _remember = false, _busy = false;
   String? _error;
   @override
+  void initState() {
+    super.initState();
+    _user.text =
+        widget.vault.lastUsername ?? widget.vault.usernames.firstOrNull ?? '';
+  }
+
+  Future<void> _biometricSignIn() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.vault.biometricSignIn(_user.text);
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
   void dispose() {
     for (final c in [_user, _password, _repeat, ..._answers]) {
       c.dispose();
@@ -100,19 +121,46 @@ class _AuthPageState extends State<AuthPage> {
                       style: TextStyle(color: Colors.grey),
                     ),
                     const SizedBox(height: 24),
-                    TextField(
-                      controller: _user,
-                      enabled: !_busy,
-                      autocorrect: false,
-                      onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(
-                        labelText: 'Username',
-                        prefixIcon: Padding(
-                          padding: EdgeInsets.all(14),
-                          child: Glyph('user'),
+                    if (_mode == 0 && widget.vault.hasAccounts)
+                      DropdownButtonFormField<String>(
+                        initialValue:
+                            widget.vault.usernames.contains(_user.text)
+                            ? _user.text
+                            : widget.vault.usernames.first,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Saved local account',
+                        ),
+                        items: widget.vault.usernames
+                            .map(
+                              (user) => DropdownMenuItem(
+                                value: user,
+                                child: Text(user),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: _busy
+                            ? null
+                            : (user) => setState(() {
+                                _user.text = user ?? '';
+                                _password.clear();
+                                _error = null;
+                              }),
+                      )
+                    else
+                      TextField(
+                        controller: _user,
+                        enabled: !_busy,
+                        autocorrect: false,
+                        onChanged: (_) => setState(() {}),
+                        decoration: const InputDecoration(
+                          labelText: 'Username',
+                          prefixIcon: Padding(
+                            padding: EdgeInsets.all(14),
+                            child: Glyph('user'),
+                          ),
                         ),
                       ),
-                    ),
                     const SizedBox(height: 14),
                     if (_mode == 2) ...[
                       if (recovery.length != 2)
@@ -236,7 +284,7 @@ class _AuthPageState extends State<AuthPage> {
                             : (v) => setState(() => _remember = v ?? false),
                         title: const Text('Automatically sign in'),
                         subtitle: const Text(
-                          'Only enable on a trusted personal device.',
+                          'Accounts are always saved locally. This only skips password entry on restart; biometric sign-in still requires verification.',
                         ),
                       ),
                     if (_error != null)
@@ -269,12 +317,28 @@ class _AuthPageState extends State<AuthPage> {
                               }),
                       ),
                     ),
+                    if (_mode == 0 &&
+                        widget.vault.biometricEnabledFor(_user.text)) ...[
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: _busy ? null : _biometricSignIn,
+                        icon: const Glyph('fingerprint'),
+                        label: const Text('Sign in with Face ID / fingerprint'),
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     TextButton(
                       onPressed: _busy
                           ? null
                           : () => setState(() {
                               _mode = _mode == 1 ? 0 : 1;
+                              _user.text = _mode == 0
+                                  ? widget.vault.lastUsername ??
+                                        widget.vault.usernames.firstOrNull ??
+                                        ''
+                                  : '';
+                              _password.clear();
+                              _repeat.clear();
                               _error = null;
                             }),
                       child: Text(

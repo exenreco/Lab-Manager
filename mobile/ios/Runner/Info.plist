@@ -66,6 +66,8 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Use Face ID to sign in to your encrypted Lab Manager account on this device.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Scan Lab Manager transfer codes to import your devices from the desktop app.</string>
 	<key>NSLocalNetworkUsageDescription</key>
