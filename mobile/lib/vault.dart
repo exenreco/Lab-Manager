@@ -424,9 +424,8 @@ class LocalVault extends ChangeNotifier {
 
   Future<void> removeAccount() async {
     final user = username;
-    _authEpoch++;
-    await _transaction((accounts) => accounts.remove(user));
     await signOut();
+    await _transaction((accounts) => accounts.remove(user));
   }
 
   Future<void> saveDevices(List<Device> devices) async {
@@ -512,6 +511,7 @@ class LocalVault extends ChangeNotifier {
 
   @override
   void dispose() {
+    _authEpoch++;
     _disposed = true;
     super.dispose();
   }

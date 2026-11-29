@@ -26,6 +26,14 @@ class _AuthPageState extends State<AuthPage> {
         widget.vault.lastUsername ?? widget.vault.usernames.firstOrNull ?? '';
   }
 
+  @override
+  void didUpdateWidget(covariant AuthPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_mode == 0 && !widget.vault.usernames.contains(_user.text)) {
+      _user.text = widget.vault.usernames.firstOrNull ?? '';
+    }
+  }
+
   Future<void> _biometricSignIn() async {
     setState(() {
       _busy = true;
