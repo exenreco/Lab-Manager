@@ -349,6 +349,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     builder: (context, _) {
       final wide = MediaQuery.sizeOf(context).width >= 760;
       return Scaffold(
+        extendBody: true,
         appBar: AppBar(
           title: Row(
             children: [

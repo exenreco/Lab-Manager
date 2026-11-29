@@ -98,7 +98,12 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(16),
+    padding: EdgeInsets.fromLTRB(
+      16,
+      16,
+      16,
+      16 + MediaQuery.paddingOf(context).bottom,
+    ),
     children: [
       Text('Settings', style: Theme.of(context).textTheme.headlineSmall),
       const SizedBox(height: 20),

@@ -190,7 +190,12 @@ class _DevicesPageState extends State<DevicesPage> {
     return RefreshIndicator(
       onRefresh: widget.health.refresh,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          16 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           Text(
             'Your workspace',
@@ -202,25 +207,36 @@ class _DevicesPageState extends State<DevicesPage> {
             style: TextStyle(color: Colors.grey),
           ),
           const SizedBox(height: 20),
-          TextField(
-            onChanged: (value) => setState(() {
-              _query = value;
-              _page = 0;
-            }),
-            decoration: const InputDecoration(
-              hintText: 'Search name, IP, group, or tag',
-              prefixIcon: Padding(
-                padding: EdgeInsets.all(14),
-                child: Glyph('search'),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              Expanded(
+                child: Semantics(
+                  label: 'Search devices by name, IP, group, or tag',
+                  child: TextField(
+                    onChanged: (value) => setState(() {
+                      _query = value;
+                      _page = 0;
+                    }),
+                    decoration: const InputDecoration(
+                      hintText: 'Search',
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 14,
+                      ),
+                      prefixIconConstraints: BoxConstraints(
+                        minWidth: 32,
+                        minHeight: 24,
+                      ),
+                      prefixIcon: Padding(
+                        padding: EdgeInsets.only(left: 8, right: 4),
+                        child: Glyph('search', size: 18),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
               IconButton.outlined(
                 tooltip: 'Scan QR',
                 onPressed: widget.importQr,

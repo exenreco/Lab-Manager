@@ -72,7 +72,11 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      for (final size in [const Size(360, 900), const Size(1024, 900)]) {
+      for (final size in [
+        const Size(320, 900),
+        const Size(360, 900),
+        const Size(1024, 900),
+      ]) {
         tester.view.physicalSize = size;
         await tester.pumpWidget(
           MaterialApp(
@@ -96,6 +100,20 @@ void main() {
         expect(find.byTooltip('Scan QR'), findsOneWidget);
         expect(find.byTooltip('Scan network'), findsOneWidget);
         expect(find.byTooltip('Add Device'), findsOneWidget);
+        final searchRect = tester.getRect(find.byType(TextField).first);
+        for (final label in [
+          'Scan QR',
+          'Scan network',
+          'Add Device',
+          'Switch to grid view',
+        ]) {
+          final buttonRect = tester.getRect(find.byTooltip(label));
+          expect(
+            (buttonRect.center.dy - searchRect.center.dy).abs(),
+            lessThan(1),
+          );
+        }
+
         await tester.tap(find.byTooltip('Switch to grid view'));
         await tester.pumpAndSettle();
         expect(find.byTooltip('Switch to list view'), findsOneWidget);

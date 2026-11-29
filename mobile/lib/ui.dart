@@ -1,7 +1,7 @@
-import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'device.dart';
@@ -20,6 +20,18 @@ ThemeData appTheme() => ThemeData(
     secondary: green,
   ),
   appBarTheme: const AppBarTheme(
+    shape: RoundedRectangleBorder(),
+    elevation: 0,
+    shadowColor: Colors.transparent,
+    systemOverlayStyle: SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemNavigationBarIconBrightness: Brightness.light,
+      systemNavigationBarContrastEnforced: false,
+    ),
     backgroundColor: navigation,
     surfaceTintColor: Colors.transparent,
   ),

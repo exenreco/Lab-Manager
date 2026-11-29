@@ -96,13 +96,6 @@ class _MobileFooterState extends State<MobileFooter> {
                     color: navigation,
                     borderRadius: BorderRadius.circular(32),
                     border: Border.all(color: line),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Colors.black26,
-                        blurRadius: 18,
-                        offset: Offset(0, 5),
-                      ),
-                    ],
                   ),
                   padding: const EdgeInsets.all(5),
                   child: LayoutBuilder(
