@@ -62,35 +62,59 @@ class _MonitoringPageState extends State<MonitoringPage> {
           style: TextStyle(color: Colors.grey),
         ),
         const SizedBox(height: 16),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            for (final value in [
-              ('Online', online, green),
-              ('Offline', offline, const Color(0xffe66e6e)),
-              ('Not checked', devices.length - online - offline, Colors.grey),
-            ])
-              SizedBox(
-                width: 150,
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(value.$1, style: TextStyle(color: value.$3)),
-                        const SizedBox(height: 8),
-                        Text(
-                          '${value.$2}',
-                          style: Theme.of(context).textTheme.headlineMedium,
+        Align(
+          alignment: Alignment.centerLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final value in [
+                  ('Online', online, green),
+                  ('Offline', offline, const Color(0xffe66e6e)),
+                  (
+                    'Not checked',
+                    devices.length - online - offline,
+                    Colors.grey,
+                  ),
+                ])
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Card(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 10,
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                '${value.$2}',
+                                style: TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w600,
+                                  color: value.$3,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                value.$1,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              ),
-          ],
+              ],
+            ),
+          ),
         ),
         const SizedBox(height: 20),
         Opacity(
@@ -107,28 +131,56 @@ class _MonitoringPageState extends State<MonitoringPage> {
                       key: ValueKey(device.ip),
                       initialValue: device.ip,
                       isExpanded: true,
+                      itemHeight: null,
+                      isDense: false,
                       decoration: const InputDecoration(labelText: 'Device'),
                       items: devices
                           .map(
                             (d) => DropdownMenuItem(
                               value: d.ip,
-                              child: Row(
-                                children: [
-                                  StatusDot(health.latest[d.ip]?.online),
-                                  const SizedBox(width: 10),
-                                  DeviceIcon(
-                                    d,
-                                    size: 22,
-                                    icons: widget.vault.icons,
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Text(
-                                      '${d.name}\n${d.ip}',
-                                      style: const TextStyle(fontSize: 12),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
+                                child: Row(
+                                  children: [
+                                    StatusDot(health.latest[d.ip]?.online),
+                                    const SizedBox(width: 10),
+                                    DeviceIcon(
+                                      d,
+                                      size: 22,
+                                      icons: widget.vault.icons,
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            d.name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            d.ip,
+                                            softWrap: true,
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: Colors.grey,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           )

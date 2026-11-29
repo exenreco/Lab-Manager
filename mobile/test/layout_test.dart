@@ -7,6 +7,8 @@ import 'package:lab_manager_mobile/auth_page.dart';
 import 'package:lab_manager_mobile/device.dart';
 import 'package:lab_manager_mobile/devices_page.dart';
 import 'package:lab_manager_mobile/health.dart';
+import 'package:lab_manager_mobile/monitoring_page.dart';
+import 'package:lab_manager_mobile/mobile_footer.dart';
 import 'package:lab_manager_mobile/ui.dart';
 import 'package:lab_manager_mobile/vault.dart';
 
@@ -110,10 +112,125 @@ void main() {
         await tester.tapAt(const Offset(5, 5));
         await tester.pumpAndSettle();
       }
+      tester.view.physicalSize = const Size(360, 900);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: appTheme(),
+          home: Scaffold(
+            body: MonitoringPage(
+              vault: vault,
+              health: health,
+              edit: ([device]) async {},
+              action: (_, _) async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final onlineRect = tester.getRect(find.text('Online'));
+      final offlineRect = tester.getRect(find.text('Offline'));
+      final uncheckedRect = tester.getRect(find.text('Not checked').first);
+      expect(onlineRect.top, offlineRect.top);
+      expect(onlineRect.top, uncheckedRect.top);
+      final dropdown = find.byType(DropdownButtonFormField<String>);
+      final ip = find.text('192.0.2.1').first;
+      expect(
+        tester.getRect(dropdown).contains(tester.getRect(ip).bottomRight),
+        isTrue,
+      );
+      expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       health.dispose();
       vault.dispose();
       await tester.runAsync(() => root.delete(recursive: true));
     },
   );
+  testWidgets('Floating footer navigates and expands working quick actions', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var selected = 0;
+    var added = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme(),
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            bottomNavigationBar: MobileFooter(
+              selected: selected,
+              onSelected: (value) => setState(() => selected = value),
+              labels: const ['Devices', 'Monitoring', 'Terminals', 'Settings'],
+              glyphs: const ['server', 'activity', 'terminal', 'settings'],
+              addDevice: () => added = true,
+              scanNetwork: () {},
+              scanQr: () {},
+              addTerminal: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('Monitoring'));
+    await tester.pumpAndSettle();
+    expect(selected, 1);
+    await tester.tap(find.byTooltip('Open quick actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add Device'));
+    await tester.pumpAndSettle();
+    expect(added, isTrue);
+    expect(find.byTooltip('Open quick actions'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('Shared popup fits a phone with the keyboard and dismisses', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme(),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showPanel<void>(
+                context,
+                SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('Device settings'),
+                      const TextField(
+                        decoration: InputDecoration(labelText: 'SSH username'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Done'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'lab-user');
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Device settings'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

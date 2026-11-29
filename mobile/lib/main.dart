@@ -11,6 +11,7 @@ import 'device_editor.dart';
 import 'devices_page.dart';
 import 'health.dart';
 import 'monitoring_page.dart';
+import 'mobile_footer.dart';
 import 'scan_page.dart';
 import 'settings_page.dart';
 import 'terminal_page.dart';
@@ -423,15 +424,25 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
         ),
         bottomNavigationBar: wide
             ? null
-            : NavigationBar(
-                selectedIndex: _page,
-                onDestinationSelected: (page) => setState(() => _page = page),
-                destinations: List.generate(
-                  titles.length,
-                  (i) => NavigationDestination(
-                    icon: Glyph(glyphs[i]),
-                    selectedIcon: Glyph(glyphs[i], color: green),
-                    label: titles[i],
+            : MobileFooter(
+                selected: _page,
+                onSelected: (page) => setState(() => _page = page),
+                labels: titles,
+                glyphs: glyphs,
+                addDevice: () => edit(),
+                scanQr: importQr,
+                addTerminal: () {
+                  setState(() => _page = 2);
+                  unawaited(addTerminal());
+                },
+                scanNetwork: () => showPanel<void>(
+                  context,
+                  DiscoveryPanel(
+                    widget.vault,
+                    onSaved: (count) {
+                      notice('Added $count discovered device(s).');
+                      unawaited(health.refresh());
+                    },
                   ),
                 ),
               ),
