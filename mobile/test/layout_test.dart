@@ -9,6 +9,7 @@ import 'package:lab_manager_mobile/devices_page.dart';
 import 'package:lab_manager_mobile/health.dart';
 import 'package:lab_manager_mobile/walkthrough.dart';
 import 'package:lab_manager_mobile/profile_panel.dart';
+import 'package:lab_manager_mobile/settings_page.dart';
 import 'package:lab_manager_mobile/monitoring_page.dart';
 import 'package:lab_manager_mobile/mobile_footer.dart';
 import 'package:lab_manager_mobile/ui.dart';
@@ -95,9 +96,31 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Face ID / fingerprint sign-in'), findsOneWidget);
+      expect(find.text('Profile avatar'), findsNothing);
+      expect(find.byType(SwitchListTile), findsNothing);
       expect(tester.takeException(), isNull);
       final health = HealthMonitor(() => vault.devices);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: appTheme(),
+          home: Scaffold(
+            body: SettingsPage(
+              vault: vault,
+              health: health,
+              importQr: () async {},
+              notice: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Enable Biometric Sign-in'),
+        250,
+      );
+      expect(find.text('Enable Biometric Sign-in'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);

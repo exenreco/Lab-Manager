@@ -44,7 +44,7 @@ class Walkthrough extends StatefulWidget {
     (
       'Your profile',
       'Make sign-in yours',
-      'Tap your avatar at the top right to change your portrait or enable Face ID / fingerprint. Local accounts stay on this device; biometric sign-in always asks your phone to verify you. Replay this guide from Help.',
+      'Choose a portrait during registration. In Settings → Security, turn on Enable Biometric Sign-in to use Face ID or fingerprint. Tap your avatar to sign out or manage your account. Replay this guide from Help.',
       'fingerprint',
       0,
     ),

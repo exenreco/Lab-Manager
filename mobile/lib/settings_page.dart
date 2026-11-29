@@ -175,6 +175,8 @@ class SettingsPage extends StatelessWidget {
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 10),
+        _BiometricSettings(vault: vault),
+        const SizedBox(height: 12),
         const Text(
           'Data uses authenticated encryption. The vault key is held in Android secure storage or iOS Keychain. Host fingerprints are verified before SSH authentication.',
           style: TextStyle(color: Colors.grey, fontSize: 12),
@@ -220,6 +222,60 @@ class SettingsPage extends StatelessWidget {
         ),
       ]),
     ],
+  );
+}
+
+class _BiometricSettings extends StatefulWidget {
+  final LocalVault vault;
+  const _BiometricSettings({required this.vault});
+  @override
+  State<_BiometricSettings> createState() => _BiometricSettingsState();
+}
+
+class _BiometricSettingsState extends State<_BiometricSettings> {
+  bool _busy = false;
+  String? _error;
+  Future<void> _change(bool value) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.vault.setBiometrics(value);
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.vault,
+    builder: (context, _) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          secondary: const Glyph('fingerprint'),
+          title: const Text('Enable Biometric Sign-in'),
+          subtitle: const Text(
+            'Uses Face ID or fingerprints enrolled on this phone. Password sign-in stays available. Enabling this turns off automatic sign-in.',
+          ),
+          value: widget.vault.biometricEnabled,
+          onChanged: _busy ? null : _change,
+        ),
+        if (_busy) const LinearProgressIndicator(),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+      ],
+    ),
   );
 }
 

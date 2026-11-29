@@ -5,8 +5,8 @@ Android and iOS companion apps with the desktop's dark gray/green styling, respo
 ## Included
 
 - Encrypted local accounts and inventories. AES-256-GCM protects the vault; its random key stays in Android secure storage / iOS Keychain. Password and recovery-answer verifiers use salted PBKDF2-HMAC-SHA256 (210,000 iterations). Two security questions support local password reset. Automatic sign-in is optional.
-- Optional per-account Face ID / fingerprint sign-in uses the phone's native biometric prompt. Enable it in Profile after password sign-in and enroll biometrics in the OS first. Password fallback remains available; enabling biometrics clears automatic sign-in. Recovery disables biometrics until re-enabled. No facial images or fingerprints are stored by Lab Manager.
-- First-use walkthrough opens for newly registered users, with replay from the route icon beside Help's close button. Five SVG portrait avatars are available in registration and Profile.
+- Optional per-account Face ID / fingerprint sign-in uses the phone's native biometric prompt. Enable it under Settings → Security after password sign-in and enroll biometrics in the OS first. Password fallback remains available; enabling biometrics clears automatic sign-in. Recovery disables biometrics until re-enabled. No facial images or fingerprints are stored by Lab Manager.
+- First-use walkthrough opens for newly registered users, with replay from the route icon beside Help's close button. Five SVG portrait avatars are available during registration.
 - Devices: add one/many IPs, edit OS/icon/ports/SSH account, groups/tags/notes, search, pagination, browser links and removal confirmation.
 - Foreground reachability monitoring: TCP web/SSH checks, online/offline badges, sampled availability and bounded check-duration history. Checks pause in the background. These are service reachability checks, not authenticated HTTP health or continuous uptime.
 - Private IPv4 subnet discovery checks ports 22/80/443/8006; the user must select discovered devices before saving.
