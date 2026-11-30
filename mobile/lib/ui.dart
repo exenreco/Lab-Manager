@@ -64,6 +64,18 @@ ThemeData appTheme() => ThemeData(
   dividerTheme: const DividerThemeData(color: line),
 );
 
+class AppLogo extends StatelessWidget {
+  final double size;
+  const AppLogo({super.key, this.size = 26});
+  @override
+  Widget build(BuildContext context) => SvgPicture.asset(
+    'assets/icons/app-logo.svg',
+    width: size,
+    height: size,
+    semanticsLabel: 'Lab Manager',
+  );
+}
+
 class Glyph extends StatelessWidget {
   final String name;
   final double size;

@@ -18,6 +18,7 @@ LicenseFile=TERMS.txt
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=..\assets\app-icon.ico
 UninstallDisplayIcon={app}\lab-manager.exe
 CloseApplications=yes
 RestartApplications=no

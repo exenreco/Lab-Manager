@@ -77,15 +77,15 @@ impl LabManager {
             self.table.query = self.search.clone();
             self.table.page = 0;
         }
+        self.collection_filters(ui);
         egui::Frame::new()
             .fill(Color32::from_gray(25))
             .corner_radius(12.0)
-            .stroke(egui::Stroke::new(1.0_f32, Color32::from_gray(43)))
+            .stroke(egui::Stroke::NONE)
             .inner_margin(10.0)
             .show(ui, |ui| {
                 ui.style_mut().interaction.selectable_labels = false;
                 ui.set_min_width(ui.available_width());
-                self.collection_filters(ui);
                 let filtered: Vec<_> = servers
                     .iter()
                     .filter(|(_, s)| match self.table.filter {
@@ -206,9 +206,16 @@ impl LabManager {
     fn collection_filters(&mut self, ui: &mut egui::Ui) {
         let available = ui.available_width();
         let inline = available >= 640.0;
-        let left_height = if available < 280.0 { 64.0 } else { 32.0 };
+        let left_height = 72.0;
         let (row, _) = ui.allocate_exact_size(
-            Vec2::new(available, if inline { 32.0 } else { left_height + 40.0 }),
+            Vec2::new(
+                available,
+                if inline {
+                    left_height
+                } else {
+                    left_height + 40.0
+                },
+            ),
             egui::Sense::hover(),
         );
         let left_rect = egui::Rect::from_min_size(
@@ -220,7 +227,7 @@ impl LabManager {
             egui::pos2(
                 row.right() - right_width,
                 if inline {
-                    row.top()
+                    row.top() + (left_height - 32.0) / 2.0
                 } else {
                     row.top() + left_height + 8.0
                 },
@@ -231,22 +238,104 @@ impl LabManager {
             egui::UiBuilder::new()
                 .id_salt("connection_filters")
                 .max_rect(left_rect)
-                .layout(egui::Layout::left_to_right(egui::Align::Center).with_main_wrap(!inline)),
+                .layout(egui::Layout::left_to_right(egui::Align::Center).with_main_wrap(false)),
         );
-        left.spacing_mut().interact_size.y = 32.0;
-        for (filter, label) in [
-            (Filter::All, "All devices"),
-            (Filter::Online, "Online"),
-            (Filter::Offline, "Offline"),
+        left.spacing_mut().interact_size.y = 64.0;
+        left.spacing_mut().item_spacing.x = 8.0;
+        let index = match self.table.filter {
+            Filter::All => 0.0,
+            Filter::Online => 1.0,
+            Filter::Offline => 2.0,
+        };
+        let animated =
+            ui.ctx()
+                .animate_value_with_time(egui::Id::new("device_tab_bridge"), index, 0.25);
+        let tab_width = ((left_rect.width() - 16.0) / 3.0).clamp(44.0, 84.0);
+        let bridge_x = left_rect.left() + tab_width / 2.0 + animated * (tab_width + 8.0);
+        let top = left_rect.top() + 44.0;
+        let bottom = row.bottom() + 8.0;
+        let spread = (tab_width / 2.0).min(40.0);
+        let mut neck = egui::Mesh::default();
+        for i in 0..=16 {
+            let t = i as f32 / 16.0;
+            let u = 1.0 - t;
+            let x = u * u * u * 14.0
+                + 3.0 * u * u * t * 14.0
+                + 3.0 * u * t * t * (spread - 12.0)
+                + t * t * t * spread;
+            let y = u * u * u * top
+                + 3.0 * u * u * t * (top + 16.0)
+                + 3.0 * u * t * t * bottom
+                + t * t * t * bottom;
+            for side in [-1.0, 1.0] {
+                neck.colored_vertex(egui::pos2(bridge_x + side * x, y), Color32::from_gray(25));
+            }
+            if i > 0 {
+                let n = (i * 2) as u32;
+                neck.add_triangle(n - 2, n - 1, n);
+                neck.add_triangle(n - 1, n + 1, n);
+            }
+        }
+        ui.painter().add(egui::Shape::mesh(neck));
+        for (filter, label, icon) in [
+            (Filter::All, "All devices", "server"),
+            (Filter::Online, "Online", "wifi"),
+            (Filter::Offline, "Offline", "wifi-off"),
         ] {
-            let response = left.selectable_value(&mut self.table.filter, filter, label);
+            let (rect, response) =
+                left.allocate_exact_size(Vec2::new(tab_width, 64.0), egui::Sense::click());
+            if response.clicked() {
+                self.table.filter = filter;
+                self.table.page = 0;
+            }
+            let selected = self.table.filter == filter;
+            let ink = if selected {
+                Color32::from_rgb(73, 185, 128)
+            } else {
+                Color32::from_gray(160)
+            };
+            let button = egui::Rect::from_center_size(
+                egui::pos2(rect.center().x, rect.top() + 23.0),
+                Vec2::splat(44.0),
+            );
+            left.painter().rect(
+                button,
+                16.0,
+                Color32::from_gray(if selected {
+                    25
+                } else if response.hovered() {
+                    43
+                } else {
+                    32
+                }),
+                egui::Stroke::new(
+                    1.0_f32,
+                    if selected {
+                        ink
+                    } else {
+                        Color32::from_gray(65)
+                    },
+                ),
+                egui::StrokeKind::Inside,
+            );
+            lab_manager::svg_icons::paint(left.painter(), button.shrink(11.0), icon, Some(ink));
+            left.painter().text(
+                egui::pos2(rect.center().x, rect.bottom() - 7.0),
+                egui::Align2::CENTER_CENTER,
+                label,
+                egui::FontId::proportional(11.0),
+                ink,
+            );
+            response.widget_info(|| {
+                egui::WidgetInfo::selected(egui::WidgetType::SelectableLabel, true, selected, label)
+            });
             #[cfg(test)]
             ui.ctx().data_mut(|data| {
                 data.insert_temp(egui::Id::new(("status_filter", label)), response.rect)
             });
-            if response.changed() {
-                self.table.page = 0;
-            }
+            response
+                .on_hover_text(label)
+                .on_hover_cursor(egui::CursorIcon::PointingHand);
         }
         let before = (
             self.table.group.clone(),

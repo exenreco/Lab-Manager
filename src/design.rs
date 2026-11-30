@@ -7,10 +7,7 @@ pub const MUTED: Color32 = Color32::from_gray(130);
 
 pub fn lab_manager_icon(ui: &mut egui::Ui) {
     let (rect, _) = ui.allocate_exact_size(Vec2::splat(26.0), egui::Sense::hover());
-    let ink = Color32::from_rgb(75, 193, 131);
-    ui.painter()
-        .rect_filled(rect, 7.0, Color32::from_rgb(24, 55, 40));
-    lab_manager::svg_icons::paint(ui.painter(), rect.shrink(4.0), "server", Some(ink));
+    lab_manager::svg_icons::paint(ui.painter(), rect, "app-logo", None);
 }
 
 pub fn sidebar_pin(ui: &mut egui::Ui, pinned: bool, label: bool) -> egui::Response {

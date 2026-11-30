@@ -138,13 +138,22 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   final notices = ValueNotifier<List<Notice>>([]);
   int _page = 0;
   bool _foreground = true;
-  bool _tourOpen = false;
+  final _tour = GuidedTour();
   static const titles = ['Devices', 'Monitoring', 'Terminals', 'Settings'];
   static const glyphs = ['server', 'activity', 'terminal', 'settings'];
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _tour.onFinished = () {
+      if (mounted) {
+        unawaited(
+          widget.vault.completeWalkthrough().catchError((Object error) {
+            if (mounted) message(context, error);
+          }),
+        );
+      }
+    };
     health.start();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && widget.vault.needsWalkthrough) unawaited(walkthrough());
@@ -154,6 +163,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _tour.dispose();
     health.dispose();
     terminals.dispose();
     notices.dispose();
@@ -185,10 +195,16 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   }
 
   Future<void> edit([Device? device]) async {
+    final guided = device == null && _tour.expects('add');
+    if (guided) _tour.pause();
     final saved = await showPanel<bool>(
       context,
       DeviceEditor(vault: widget.vault, device: device),
     );
+    if (guided && mounted) {
+      _tour.resume();
+      _tour.accept('add');
+    }
     if (saved == true) {
       notice(
         device == null ? 'Device/s saved.' : '${device.name} settings saved.',
@@ -258,27 +274,27 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   }
 
   Future<void> walkthrough() async {
-    if (_tourOpen || !mounted) return;
-    _tourOpen = true;
-    try {
-      final result = await showPanel<bool>(
-        context,
-        Walkthrough(
-          onPage: (page) {
-            if (mounted) setState(() => _page = page);
-          },
-        ),
-      );
-      if (result != null && mounted) await widget.vault.completeWalkthrough();
-    } catch (error) {
-      if (mounted) message(context, error);
-    } finally {
-      _tourOpen = false;
-    }
+    if (!mounted) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _page = 0);
+    _tour.start();
   }
 
-  void profile() {
-    showPanel<void>(
+  void tourAction(String action) {
+    if (!_tour.expects(action)) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    _tour.accept(action);
+  }
+
+  void selectPage(int page) {
+    setState(() => _page = page);
+    tourAction(['devices', 'monitoring', 'terminal', 'settings'][page]);
+  }
+
+  Future<void> profile() async {
+    final guided = _tour.expects('profile');
+    if (guided) _tour.pause();
+    await showPanel<void>(
       context,
       ProfilePanel(
         vault: widget.vault,
@@ -299,6 +315,10 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
         },
       ),
     );
+    if (guided && mounted) {
+      _tour.resume();
+      _tour.accept('profile');
+    }
   }
 
   void notifications() {
@@ -352,126 +372,141 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: Listenable.merge([widget.vault, health]),
+    animation: Listenable.merge([widget.vault, health, _tour]),
     builder: (context, _) {
       final wide = MediaQuery.sizeOf(context).width >= 760;
-      return Scaffold(
-        extendBody: true,
-        appBar: AppBar(
-          title: Row(
-            children: [
-              const Glyph('server', color: green),
-              const SizedBox(width: 10),
-              Text(titles[_page]),
-            ],
-          ),
-          actions: [
-            IconButton(
-              tooltip: 'Notifications',
-              onPressed: notifications,
-              style: IconButton.styleFrom(
-                padding: EdgeInsets.zero,
-                minimumSize: const Size(44, 48),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      return Stack(
+        children: [
+          Scaffold(
+            extendBody: true,
+            appBar: AppBar(
+              title: Row(
+                children: [
+                  const AppLogo(size: 26),
+                  const SizedBox(width: 10),
+                  Text(titles[_page]),
+                ],
               ),
-              icon: const Glyph('bell', size: 22),
+              actions: [
+                IconButton(
+                  tooltip: 'Notifications',
+                  onPressed: notifications,
+                  style: IconButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(44, 48),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: const Glyph('bell', size: 22),
+                ),
+                IconButton(
+                  tooltip: 'Help',
+                  onPressed: () => showPanel<void>(
+                    context,
+                    HelpPanel(
+                      onWalkthrough: () {
+                        Navigator.pop(context);
+                        unawaited(walkthrough());
+                      },
+                    ),
+                  ),
+                  style: IconButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(44, 48),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: const Glyph('circle-help', size: 22),
+                ),
+                IconButton(
+                  key: _tour.profile,
+                  tooltip: 'Profile',
+                  onPressed: profile,
+                  style: IconButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(44, 48),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: SizedBox.square(
+                    dimension: 22,
+                    child: Avatar(widget.vault.avatar),
+                  ),
+                ),
+              ],
             ),
-            IconButton(
-              tooltip: 'Help',
-              onPressed: () => showPanel<void>(
-                context,
-                HelpPanel(
-                  onWalkthrough: () {
-                    Navigator.pop(context);
-                    unawaited(walkthrough());
+            body: Row(
+              children: [
+                if (wide)
+                  NavigationRail(
+                    backgroundColor: navigation,
+                    selectedIndex: _page,
+                    onDestinationSelected: selectPage,
+                    labelType: NavigationRailLabelType.all,
+                    destinations: List.generate(
+                      titles.length,
+                      (i) => NavigationRailDestination(
+                        icon: Glyph(glyphs[i], key: _tour.navigation[i]),
+                        selectedIcon: Glyph(glyphs[i], color: green),
+                        label: Text(titles[i]),
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: switch (_page) {
+                    0 => DevicesPage(
+                      vault: widget.vault,
+                      tour: _tour,
+                      onTourAction: tourAction,
+                      health: health,
+                      edit: edit,
+                      action: action,
+                      importQr: importQr,
+                      notice: notice,
+                    ),
+                    1 => MonitoringPage(
+                      vault: widget.vault,
+                      health: health,
+                      edit: edit,
+                      action: action,
+                    ),
+                    2 => TerminalPage(hub: terminals, add: addTerminal),
+                    _ => SettingsPage(
+                      vault: widget.vault,
+                      health: health,
+                      importQr: importQr,
+                      notice: notice,
+                    ),
                   },
                 ),
-              ),
-              style: IconButton.styleFrom(
-                padding: EdgeInsets.zero,
-                minimumSize: const Size(44, 48),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              icon: const Glyph('circle-help', size: 22),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: InkWell(
-                onTap: profile,
-                borderRadius: BorderRadius.circular(24),
-                child: Avatar(widget.vault.avatar),
-              ),
-            ),
-          ],
-        ),
-        body: Row(
-          children: [
-            if (wide)
-              NavigationRail(
-                backgroundColor: navigation,
-                selectedIndex: _page,
-                onDestinationSelected: (page) => setState(() => _page = page),
-                labelType: NavigationRailLabelType.all,
-                destinations: List.generate(
-                  titles.length,
-                  (i) => NavigationRailDestination(
-                    icon: Glyph(glyphs[i]),
-                    selectedIcon: Glyph(glyphs[i], color: green),
-                    label: Text(titles[i]),
-                  ),
-                ),
-              ),
-            Expanded(
-              child: switch (_page) {
-                0 => DevicesPage(
-                  vault: widget.vault,
-                  health: health,
-                  edit: edit,
-                  action: action,
-                  importQr: importQr,
-                  notice: notice,
-                ),
-                1 => MonitoringPage(
-                  vault: widget.vault,
-                  health: health,
-                  edit: edit,
-                  action: action,
-                ),
-                2 => TerminalPage(hub: terminals, add: addTerminal),
-                _ => SettingsPage(
-                  vault: widget.vault,
-                  health: health,
-                  importQr: importQr,
-                  notice: notice,
-                ),
-              },
-            ),
-          ],
-        ),
-        bottomNavigationBar: wide
-            ? null
-            : MobileFooter(
-                selected: _page,
-                onSelected: (page) => setState(() => _page = page),
-                labels: titles,
-                glyphs: glyphs,
-                addDevice: () => edit(),
-                scanQr: importQr,
-                addTerminal: () {
-                  setState(() => _page = 2);
-                  unawaited(addTerminal());
-                },
-                scanNetwork: () => showPanel<void>(
-                  context,
-                  DiscoveryPanel(
-                    widget.vault,
-                    onSaved: (count) {
-                      notice('Added $count discovered device(s).');
-                      unawaited(health.refresh());
+            bottomNavigationBar: wide
+                ? null
+                : MobileFooter(
+                    selected: _page,
+                    onSelected: selectPage,
+                    destinationKeys: _tour.navigation,
+                    labels: titles,
+                    glyphs: glyphs,
+                    addDevice: () => edit(),
+                    scanQr: importQr,
+                    addTerminal: () {
+                      setState(() => _page = 2);
+                      unawaited(addTerminal());
                     },
+                    scanNetwork: () => showPanel<void>(
+                      context,
+                      DiscoveryPanel(
+                        widget.vault,
+                        onSaved: (count) {
+                          notice('Added $count discovered device(s).');
+                          unawaited(health.refresh());
+                        },
+                      ),
+                    ),
                   ),
-                ),
-              ),
+          ),
+          if (_tour.active && !_tour.suspended)
+            Positioned.fill(child: TourOverlay(tour: _tour)),
+        ],
       );
     },
   );

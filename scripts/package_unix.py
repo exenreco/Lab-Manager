@@ -27,10 +27,11 @@ if system == 'Darwin':
     shutil.copy2('target/release/lab-manager', binary / 'lab-manager')
     for notice in notices:
         shutil.copy2(notice, resources)
+    shutil.copy2('assets/app-icon.icns', resources / 'LabManager.icns')
     (app / 'Contents/Info.plist').write_bytes(plistlib.dumps({
         'CFBundleName': 'Lab Manager', 'CFBundleDisplayName': 'Lab Manager',
         'CFBundleIdentifier': 'com.exenreco.lab-manager', 'CFBundleExecutable': 'lab-manager',
-        'CFBundlePackageType': 'APPL', 'CFBundleShortVersionString': version.split('-')[0],
+        'CFBundlePackageType': 'APPL', 'CFBundleIconFile': 'LabManager.icns', 'CFBundleShortVersionString': version.split('-')[0],
         'CFBundleVersion': '1', 'LSMinimumSystemVersion': '12.0', 'NSHighResolutionCapable': True,
         'NSHumanReadableCopyright': 'Copyright 2026 Exenreco Bell. Apache License 2.0.',
     }))
@@ -48,6 +49,7 @@ else:
     shutil.copy2('target/release/lab-manager', app / 'lab-manager')
     for notice in notices:
         shutil.copy2(notice, app)
+    shutil.copy2('assets/app-icon-512.png', app / 'lab-manager.png')
     target = dist / f'Lab-Manager-{version}-linux-{arch}.tar.gz'
     with tarfile.open(target, 'w:gz') as archive:
         archive.add(app, arcname='lab-manager')
@@ -56,12 +58,15 @@ else:
     (deb / 'DEBIAN').mkdir(parents=True, exist_ok=True)
     (deb / 'usr/bin').mkdir(parents=True, exist_ok=True)
     (deb / 'usr/share/applications').mkdir(parents=True, exist_ok=True)
+    icons = deb / 'usr/share/icons/hicolor/512x512/apps'
+    icons.mkdir(parents=True, exist_ok=True)
+    shutil.copy2('assets/app-icon-512.png', icons / 'lab-manager.png')
     (deb / 'usr/share/doc/lab-manager').mkdir(parents=True, exist_ok=True)
     shutil.copy2('target/release/lab-manager', deb / 'usr/bin/lab-manager')
     for notice in notices:
         shutil.copy2(notice, deb / 'usr/share/doc/lab-manager')
     (deb / 'DEBIAN/control').write_text(f'Package: lab-manager\nVersion: {version.replace("-", "~", 1)}\nArchitecture: amd64\nMaintainer: Exenreco Bell\nDepends: libdbus-1-3, libssl3t64, libxkbcommon0, libxkbcommon-x11-0, libegl1, libgl1, xdg-desktop-portal, gnome-keyring, openssh-client, curl\nRecommends: xdg-desktop-portal-gtk, libnotify-bin\nDescription: Local device inventory, monitoring and embedded terminals\n')
-    (deb / 'usr/share/applications/lab-manager.desktop').write_text('[Desktop Entry]\nType=Application\nName=Lab Manager\nExec=lab-manager\nIcon=utilities-terminal\nTerminal=false\nCategories=System;Network;\n')
+    (deb / 'usr/share/applications/lab-manager.desktop').write_text('[Desktop Entry]\nType=Application\nName=Lab Manager\nExec=lab-manager\nIcon=lab-manager\nTerminal=false\nCategories=System;Network;\n')
     target = dist / f'Lab-Manager-{version}-linux-{arch}.deb'
     subprocess.run(['dpkg-deb', '--root-owner-group', '--build', str(deb), str(target)], check=True)
     artifacts.append(target)

@@ -4,12 +4,14 @@ import 'ui.dart';
 
 class MobileFooter extends StatefulWidget {
   final int selected;
+  final List<GlobalKey>? destinationKeys;
   final ValueChanged<int> onSelected;
   final List<String> labels, glyphs;
   final VoidCallback addDevice, scanNetwork, scanQr, addTerminal;
   const MobileFooter({
     super.key,
     required this.selected,
+    this.destinationKeys,
     required this.onSelected,
     required this.labels,
     required this.glyphs,
@@ -126,6 +128,7 @@ class _MobileFooterState extends State<MobileFooter> {
                                 child: Semantics(
                                   selected: i == widget.selected,
                                   child: IconButton(
+                                    key: widget.destinationKeys?[i],
                                     tooltip: widget.labels[i],
                                     onPressed: () {
                                       setState(() => _expanded = false);

@@ -6,9 +6,13 @@ import 'device.dart';
 import 'health.dart';
 import 'ui.dart';
 import 'vault.dart';
+import 'walkthrough.dart';
+import 'status_tabs.dart';
 
 class DevicesPage extends StatefulWidget {
   final LocalVault vault;
+  final GuidedTour? tour;
+  final ValueChanged<String>? onTourAction;
   final HealthMonitor health;
   final Future<void> Function([Device? device]) edit;
   final Future<void> Function(Device, String) action;
@@ -17,6 +21,8 @@ class DevicesPage extends StatefulWidget {
   const DevicesPage({
     super.key,
     required this.vault,
+    this.tour,
+    this.onTourAction,
     required this.health,
     required this.edit,
     required this.action,
@@ -214,10 +220,14 @@ class _DevicesPageState extends State<DevicesPage> {
                 child: Semantics(
                   label: 'Search devices by name, IP, group, or tag',
                   child: TextField(
-                    onChanged: (value) => setState(() {
-                      _query = value;
-                      _page = 0;
-                    }),
+                    key: widget.tour?.search,
+                    onChanged: (value) {
+                      setState(() {
+                        _query = value;
+                        _page = 0;
+                      });
+                      if (value.isNotEmpty) widget.onTourAction?.call('search');
+                    },
                     decoration: const InputDecoration(
                       hintText: 'Search',
                       contentPadding: EdgeInsets.symmetric(
@@ -238,63 +248,48 @@ class _DevicesPageState extends State<DevicesPage> {
               ),
               const SizedBox(width: 4),
               IconButton.outlined(
-                tooltip: 'Scan QR',
-                onPressed: widget.importQr,
-                icon: const Glyph('radar'),
-              ),
-              IconButton.outlined(
-                tooltip: 'Scan network',
-                onPressed: () => showPanel<void>(
-                  context,
-                  DiscoveryPanel(
-                    widget.vault,
-                    onSaved: (count) {
-                      widget.notice('Added $count discovered device(s).');
-                      unawaited(widget.health.refresh());
-                    },
-                  ),
-                ),
-                icon: const Glyph('network'),
+                key: widget.tour?.view,
+                tooltip: _grid ? 'Switch to list view' : 'Switch to grid view',
+                icon: Glyph(_grid ? 'list' : 'layout-grid'),
+                onPressed: () {
+                  setState(() => _grid = !_grid);
+                  widget.onTourAction?.call('view');
+                },
               ),
               IconButton.filled(
+                key: widget.tour?.add,
                 tooltip: 'Add Device',
                 onPressed: () => widget.edit(),
                 icon: const Glyph('plus', color: navigation),
               ),
-              IconButton.outlined(
-                tooltip: _grid ? 'Switch to list view' : 'Switch to grid view',
-                icon: Glyph(_grid ? 'list' : 'layout-grid'),
-                onPressed: () => setState(() => _grid = !_grid),
-              ),
             ],
           ),
           const SizedBox(height: 20),
+          DeviceStatusTabs(
+            selected: _filter,
+            counts: [
+              all.length,
+              all
+                  .where((d) => widget.health.latest[d.ip]?.online == true)
+                  .length,
+              all
+                  .where((d) => widget.health.latest[d.ip]?.online == false)
+                  .length,
+            ],
+            onSelected: (value) => setState(() {
+              _filter = value;
+              _page = 0;
+            }),
+          ),
           Card(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+            ),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Wrap(
-                    spacing: 8,
-                    children: List.generate(
-                      3,
-                      (i) => ChoiceChip(
-                        label: Text(
-                          [
-                            'All (${all.length})',
-                            'Online (${all.where((d) => widget.health.latest[d.ip]?.online == true).length})',
-                            'Offline (${all.where((d) => widget.health.latest[d.ip]?.online == false).length})',
-                          ][i],
-                        ),
-                        selected: _filter == i,
-                        onSelected: (_) => setState(() {
-                          _filter = i;
-                          _page = 0;
-                        }),
-                      ),
-                    ),
-                  ),
                   if (all.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 40),

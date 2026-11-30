@@ -101,7 +101,7 @@ class _AuthPageState extends State<AuthPage> {
       appBar: AppBar(
         title: const Row(
           children: [
-            Glyph('server', color: green),
+            AppLogo(size: 26),
             SizedBox(width: 10),
             Text('Lab Manager'),
           ],

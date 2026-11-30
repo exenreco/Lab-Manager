@@ -149,16 +149,16 @@ void main() {
         expect(find.text('Home lab'), findsOneWidget);
         expect(find.text('Scan QR'), findsNothing);
         expect(find.text('Scan network'), findsNothing);
-        expect(find.byTooltip('Scan QR'), findsOneWidget);
-        expect(find.byTooltip('Scan network'), findsOneWidget);
+        expect(find.byTooltip('Scan QR'), findsNothing);
+        expect(find.byTooltip('Scan network'), findsNothing);
         expect(find.byTooltip('Add Device'), findsOneWidget);
         final searchRect = tester.getRect(find.byType(TextField).first);
-        for (final label in [
-          'Scan QR',
-          'Scan network',
-          'Add Device',
-          'Switch to grid view',
-        ]) {
+        expect(searchRect.width, greaterThan(size.width - 150));
+        expect(
+          tester.getRect(find.byTooltip('Switch to grid view')).left,
+          lessThan(tester.getRect(find.byTooltip('Add Device')).left),
+        );
+        for (final label in ['Add Device', 'Switch to grid view']) {
           final buttonRect = tester.getRect(find.byTooltip(label));
           expect(
             (buttonRect.center.dy - searchRect.center.dy).abs(),
@@ -303,47 +303,110 @@ void main() {
     expect(find.text('Device settings'), findsNothing);
     expect(tester.takeException(), isNull);
   });
-  testWidgets(
-    'Walkthrough navigates all pages and completes on a narrow phone',
-    (tester) async {
-      tester.view.physicalSize = const Size(320, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final pages = <int>[];
-      bool? completed;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: appTheme(),
-          home: Builder(
-            builder: (context) => Scaffold(
-              body: TextButton(
-                onPressed: () async {
-                  completed = await showPanel<bool>(
-                    context,
-                    Walkthrough(onPage: pages.add),
-                  );
-                },
-                child: const Text('Tour'),
+  testWidgets('Interactive walkthrough advances only through real controls', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final tour = GuidedTour();
+    var completed = false, viewChanges = 0;
+    tour.onFinished = () => completed = true;
+    tour.start();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme(),
+        home: ListenableBuilder(
+          listenable: tour,
+          builder: (context, _) => Stack(
+            children: [
+              Scaffold(
+                body: SafeArea(
+                  child: Column(
+                    children: [
+                      TextField(
+                        key: tour.search,
+                        onChanged: (value) {
+                          if (value.isNotEmpty) tour.accept('search');
+                        },
+                      ),
+                      Wrap(
+                        children: [
+                          IconButton(
+                            key: tour.view,
+                            tooltip: 'Real view',
+                            onPressed: () {
+                              viewChanges++;
+                              tour.accept('view');
+                            },
+                            icon: const Glyph('layout-grid'),
+                          ),
+                          IconButton(
+                            key: tour.add,
+                            tooltip: 'Real add',
+                            onPressed: () => tour.accept('add'),
+                            icon: const Glyph('plus'),
+                          ),
+                          IconButton(
+                            key: tour.navigation[1],
+                            tooltip: 'Real monitoring',
+                            onPressed: () => tour.accept('monitoring'),
+                            icon: const Glyph('activity'),
+                          ),
+                          IconButton(
+                            key: tour.navigation[2],
+                            tooltip: 'Real terminal',
+                            onPressed: () => tour.accept('terminal'),
+                            icon: const Glyph('terminal'),
+                          ),
+                          IconButton(
+                            key: tour.navigation[3],
+                            tooltip: 'Real settings',
+                            onPressed: () => tour.accept('settings'),
+                            icon: const Glyph('settings'),
+                          ),
+                          IconButton(
+                            key: tour.profile,
+                            tooltip: 'Real profile',
+                            onPressed: () => tour.accept('profile'),
+                            icon: const Glyph('user'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
+              if (tour.active) Positioned.fill(child: TourOverlay(tour: tour)),
+            ],
           ),
         ),
-      );
-      await tester.tap(find.text('Tour'));
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Next'), findsNothing);
+    tour.accept('settings');
+    expect(tour.step, 0);
+    await tester.enterText(find.byType(TextField), 'server');
+    await tester.pumpAndSettle();
+    expect(tour.step, 1);
+    for (final name in [
+      'Real view',
+      'Real add',
+      'Real monitoring',
+      'Real terminal',
+      'Real settings',
+      'Real profile',
+    ]) {
+      await tester.tap(find.byTooltip(name));
       await tester.pumpAndSettle();
-      expect(find.text('Keep your lab in one place'), findsOneWidget);
-      for (var i = 1; i < Walkthrough.steps.length; i++) {
-        await tester.ensureVisible(find.text('Next'));
-        await tester.tap(find.text('Next'));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      }
-      expect(pages, [0, 1, 2, 3, 0]);
-      await tester.ensureVisible(find.text('Get started'));
-      await tester.tap(find.text('Get started'));
-      await tester.pumpAndSettle();
-      expect(completed, isTrue);
-    },
-  );
+      expect(tester.takeException(), isNull);
+    }
+    expect(viewChanges, 1);
+    expect(completed, isTrue);
+    await tester.pumpWidget(const SizedBox());
+    tour.dispose();
+  });
 }
