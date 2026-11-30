@@ -13,6 +13,7 @@ class GuidedTour extends ChangeNotifier {
   int step = 0;
   bool active = false, suspended = false;
   VoidCallback? onFinished;
+  ValueChanged<int>? onStepChanged;
   static const actions = [
     'search',
     'view',
@@ -70,11 +71,24 @@ class GuidedTour extends ChangeNotifier {
 
   void accept(String action) {
     if (!expects(action)) return;
+    next();
+  }
+
+  void previous() {
+    if (!active || suspended || step == 0) return;
+    step--;
+    onStepChanged?.call(step);
+    notifyListeners();
+  }
+
+  void next() {
+    if (!active || suspended) return;
     if (step == actions.length - 1) {
       finish();
       return;
     }
     step++;
+    onStepChanged?.call(step);
     notifyListeners();
   }
 
@@ -128,8 +142,8 @@ class _TourOverlayState extends State<TourOverlay> {
         final hole = _target?.inflate(5).intersect(Offset.zero & size);
         final below = hole == null || hole.center.dy < size.height * .48;
         final bubbleTop = below
-            ? math.min((hole?.bottom ?? 64) + 16, size.height - 255)
-            : math.max(24.0, hole.top - 240);
+            ? math.min((hole?.bottom ?? 64) + 16, size.height - 325)
+            : math.max(24.0, hole.top - 310);
         Widget block(Rect rect) => Positioned.fromRect(
           rect: rect,
           child: GestureDetector(
@@ -182,7 +196,7 @@ class _TourOverlayState extends State<TourOverlay> {
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
                     maxWidth: 400,
-                    maxHeight: math.min(230, size.height * .42),
+                    maxHeight: math.min(300, size.height * .55),
                   ),
                   child: Material(
                     color: surface,
@@ -220,6 +234,27 @@ class _TourOverlayState extends State<TourOverlay> {
                                 ),
                               ),
                               const SizedBox(height: 8),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  TextButton(
+                                    onPressed: widget.tour.step == 0
+                                        ? null
+                                        : widget.tour.previous,
+                                    child: const Text('Previous'),
+                                  ),
+                                  FilledButton(
+                                    onPressed: widget.tour.next,
+                                    child: Text(
+                                      widget.tour.step ==
+                                              GuidedTour.actions.length - 1
+                                          ? 'Finish'
+                                          : 'Next',
+                                    ),
+                                  ),
+                                ],
+                              ),
                               TextButton(
                                 onPressed: widget.tour.finish,
                                 child: const Text('Skip walkthrough'),

@@ -219,6 +219,38 @@ class SettingsPage extends StatelessWidget {
           child: const Text('Open source licenses'),
         ),
       ]),
+      panel([
+        const Text(
+          'Privacy policy',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          'Read the Lab Manager privacy policy for information about your data and privacy.',
+          style: TextStyle(color: Colors.grey, fontSize: 12),
+        ),
+        const SizedBox(height: 12),
+        TextButton(
+          onPressed: () async {
+            try {
+              final opened = await launchUrl(
+                Uri.parse(
+                  'https://www.exenreco.com/2026/11/lab-manager-privacy-policy',
+                ),
+                mode: LaunchMode.externalApplication,
+              );
+              if (!opened && context.mounted) {
+                message(context, 'Unable to open the privacy policy.');
+              }
+            } catch (_) {
+              if (context.mounted) {
+                message(context, 'Unable to open the privacy policy.');
+              }
+            }
+          },
+          child: const Text('Read privacy policy'),
+        ),
+      ]),
     ],
   );
 }

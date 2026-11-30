@@ -6,7 +6,7 @@ pub const FOOTER: Color32 = Color32::from_gray(23);
 pub const MUTED: Color32 = Color32::from_gray(130);
 
 pub fn lab_manager_icon(ui: &mut egui::Ui) {
-    let (rect, _) = ui.allocate_exact_size(Vec2::splat(26.0), egui::Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(Vec2::splat(34.0), egui::Sense::hover());
     lab_manager::svg_icons::paint(ui.painter(), rect, "app-logo", None);
 }
 

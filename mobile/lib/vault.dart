@@ -281,8 +281,9 @@ class LocalVault extends ChangeNotifier {
     List<int> questions,
     List<String> answers,
     bool remember,
-    int avatar,
-  ) async {
+    int avatar, {
+    bool enableBiometrics = false,
+  }) async {
     user = user.trim().toLowerCase();
     if (!RegExp(r'^[a-z0-9_.-]{1,64}$').hasMatch(user)) {
       throw const FormatException(
@@ -329,10 +330,15 @@ class LocalVault extends ChangeNotifier {
       }
       accounts[user] = record;
     });
-    await signIn(user, password, remember);
+    await signIn(user, password, remember, enableBiometrics: enableBiometrics);
   }
 
-  Future<void> signIn(String user, String password, bool remember) async {
+  Future<void> signIn(
+    String user,
+    String password,
+    bool remember, {
+    bool enableBiometrics = false,
+  }) async {
     final epoch = ++_authEpoch;
     user = user.trim().toLowerCase();
     final raw = _accounts[user];
@@ -365,8 +371,33 @@ class LocalVault extends ChangeNotifier {
     if (epoch != _authEpoch) {
       throw StateError('Your session changed. Please try again.');
     }
+    if (enableBiometrics && !biometricEnabledFor(user)) {
+      if (!await biometrics.available()) {
+        throw const FormatException(
+          'Set up Face ID or fingerprint in your phone settings first. '
+          'Your account is saved; you can sign in with your password.',
+        );
+      }
+      if (!await biometrics.authenticate(
+        'Enable biometric sign-in for $user',
+      )) {
+        throw const FormatException(
+          'Biometric setup was cancelled. Your account is saved; '
+          'you can sign in with your password.',
+        );
+      }
+      if (epoch != _authEpoch) {
+        throw StateError('Your session changed. Please try again.');
+      }
+      await _edit(user, (record) {
+        if (epoch != _authEpoch) {
+          throw StateError('Your session changed. Please try again.');
+        }
+        record['biometric'] = true;
+      });
+    }
     await _replace(user, {'failures': 0, 'blocked': 0});
-    await _acceptSession(epoch, user, remember);
+    await _acceptSession(epoch, user, remember && !biometricEnabledFor(user));
   }
 
   List<int> questions(String user) => List<int>.from(

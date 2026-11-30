@@ -27,20 +27,11 @@ impl BackupUi {
         database: &Database,
         user: (&str, u8),
     ) {
-        if ui.available_width() >= 620.0 {
-            ui.columns(2, |columns| {
-                self.backup_controls(&mut columns[0], root, servers, database);
-                mobile_description(&mut columns[0]);
-                self.mobile_trigger(&mut columns[0], root, servers, database, user);
-                self.mobile_controls(&mut columns[1]);
-            });
-        } else {
-            self.backup_controls(ui, root, servers, database);
-            mobile_description(ui);
-            self.mobile_trigger(ui, root, servers, database, user);
-            ui.separator();
-            self.mobile_controls(ui);
-        }
+        self.backup_controls(ui, root, servers, database);
+        ui.add_space(22.0);
+        mobile_description(ui);
+        self.mobile_trigger(ui, root, servers, database, user);
+        self.mobile_controls(ui);
     }
     fn mobile_trigger(
         &mut self,
@@ -166,7 +157,7 @@ impl BackupUi {
                 Err(error) => self.error = error,
             }
         }
-        ui.strong("Backup & restore");
+        ui.label(egui::RichText::new("Backup & restore").size(18.0).strong());
         ui.small("Includes devices, groups, notes, reminders, imported icons and monitoring settings. Login credentials, SSH passwords, profile photos, command history and monitoring history are excluded. Backups are readable JSON; keep them private.");
         ui.add_enabled_ui(self.pending.is_none(), |ui| {
             ui.horizontal_wrapped(|ui| {

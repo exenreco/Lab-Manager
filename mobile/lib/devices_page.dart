@@ -508,8 +508,10 @@ class _DiscoveryPanelState extends State<DiscoveryPanel> {
         controller: _prefix,
         enabled: !_running,
         decoration: const InputDecoration(
-          labelText: 'Private IPv4 subnet',
-          hintText: '192.168.1',
+          labelText: 'Private IPv4 address or subnet',
+          hintText: '10.10.10.1 or 192.168.1.0/24',
+          helperText: 'Scans addresses 1–254 in the entered /24 subnet.',
+          helperMaxLines: 2,
         ),
       ),
       const SizedBox(height: 12),
@@ -527,6 +529,17 @@ class _DiscoveryPanelState extends State<DiscoveryPanel> {
           child: const Text('Start authorized scan'),
         ),
       if (_error != null) Text(_error!),
+      if (!_running && _checked > 0 && _found.isEmpty)
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 12),
+          child: Text(
+            'No devices responded on TCP ports 22, 80, 443 or 8006. '
+            'Check Wi-Fi or VPN access to this subnet and allow Local Network '
+            'access in iOS Settings. Devices with only other ports open will '
+            'not appear.',
+            style: TextStyle(color: Colors.grey, fontSize: 12),
+          ),
+        ),
       Flexible(
         child: ListView(
           shrinkWrap: true,

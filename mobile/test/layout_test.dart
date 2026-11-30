@@ -31,9 +31,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    expect(find.text('Enable Biometric Sign-in'), findsOneWidget);
+    await tester.ensureVisible(find.text('Create a local account'));
     await tester.tap(find.text('Create a local account'));
     await tester.pumpAndSettle();
     expect(find.text('Account recovery'), findsOneWidget);
+    expect(find.text('Enable Biometric Sign-in'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     vault.dispose();
@@ -386,7 +389,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
-    expect(find.text('Next'), findsNothing);
+    expect(find.text('Next'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(tour.step, 1);
+    await tester.tap(find.text('Previous'));
+    await tester.pumpAndSettle();
+    expect(tour.step, 0);
     tour.accept('settings');
     expect(tour.step, 0);
     await tester.enterText(find.byType(TextField), 'server');

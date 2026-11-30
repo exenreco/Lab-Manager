@@ -145,6 +145,11 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _tour.onStepChanged = (step) {
+      if (mounted && step <= 2 && _page != 0) {
+        setState(() => _page = 0);
+      }
+    };
     _tour.onFinished = () {
       if (mounted) {
         unawaited(
@@ -382,7 +387,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
             appBar: AppBar(
               title: Row(
                 children: [
-                  const AppLogo(size: 26),
+                  const AppLogo(size: 34),
                   const SizedBox(width: 10),
                   Text(titles[_page]),
                 ],

@@ -17,7 +17,7 @@ class _AuthPageState extends State<AuthPage> {
   final _answers = [TextEditingController(), TextEditingController()];
   int _mode = 0, _avatar = 0;
   final _questions = [0, 1];
-  bool _remember = false, _busy = false;
+  bool _remember = false, _busy = false, _enableBiometrics = false;
   String? _error;
   @override
   void initState() {
@@ -66,7 +66,12 @@ class _AuthPageState extends State<AuthPage> {
         throw const FormatException('Passwords do not match.');
       }
       if (_mode == 0) {
-        await widget.vault.signIn(_user.text, _password.text, _remember);
+        await widget.vault.signIn(
+          _user.text,
+          _password.text,
+          _remember,
+          enableBiometrics: _enableBiometrics,
+        );
       } else if (_mode == 1) {
         await widget.vault.register(
           _user.text,
@@ -75,6 +80,7 @@ class _AuthPageState extends State<AuthPage> {
           _answers.map((c) => c.text).toList(),
           _remember,
           _avatar,
+          enableBiometrics: _enableBiometrics,
         );
       } else {
         await widget.vault.recover(
@@ -101,7 +107,7 @@ class _AuthPageState extends State<AuthPage> {
       appBar: AppBar(
         title: const Row(
           children: [
-            AppLogo(size: 26),
+            AppLogo(size: 34),
             SizedBox(width: 10),
             Text('Lab Manager'),
           ],
@@ -152,6 +158,7 @@ class _AuthPageState extends State<AuthPage> {
                             : (user) => setState(() {
                                 _user.text = user ?? '';
                                 _password.clear();
+                                _enableBiometrics = false;
                                 _error = null;
                               }),
                       )
@@ -283,11 +290,36 @@ class _AuthPageState extends State<AuthPage> {
                         const SizedBox(height: 14),
                       ],
                     ],
+                    if (_mode != 2 &&
+                        (_mode == 1 ||
+                            !widget.vault.biometricEnabledFor(_user.text)))
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        secondary: const Glyph('fingerprint'),
+                        title: const Text('Enable Biometric Sign-in'),
+                        subtitle: const Text(
+                          'Verify Face ID or fingerprint after your password. '
+                          'Requires biometrics enrolled on this device.',
+                        ),
+                        value: _enableBiometrics,
+                        onChanged: _busy
+                            ? null
+                            : (value) => setState(() {
+                                _enableBiometrics = value;
+                                if (value) _remember = false;
+                              }),
+                      ),
                     if (_mode != 2)
                       CheckboxListTile(
                         contentPadding: EdgeInsets.zero,
                         value: _remember,
-                        onChanged: _busy
+                        onChanged:
+                            (_busy ||
+                                _enableBiometrics ||
+                                (_mode == 0 &&
+                                    widget.vault.biometricEnabledFor(
+                                      _user.text,
+                                    )))
                             ? null
                             : (v) => setState(() => _remember = v ?? false),
                         title: const Text('Automatically sign in'),
@@ -347,6 +379,7 @@ class _AuthPageState extends State<AuthPage> {
                                   : '';
                               _password.clear();
                               _repeat.clear();
+                              _enableBiometrics = false;
                               _error = null;
                             }),
                       child: Text(

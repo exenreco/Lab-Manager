@@ -23,6 +23,71 @@ class FakeBiometrics implements BiometricGate {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test(
+    'Registration and password sign-in can enroll biometrics securely',
+    () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final root = await Directory.systemTemp.createTemp('lab-mobile-enroll-');
+      final gate = FakeBiometrics();
+      final vault = LocalVault(directory: () async => root, biometrics: gate);
+      try {
+        await vault.load();
+        await vault.register(
+          'alice',
+          'alice correct password',
+          [0, 1],
+          ['school name', 'first nickname'],
+          true,
+          0,
+          enableBiometrics: true,
+        );
+        expect(vault.biometricEnabled, isTrue);
+        expect(
+          await vault.secure.read(key: 'lab-manager-mobile-session-v1'),
+          isNull,
+        );
+        await vault.setBiometrics(false);
+        await vault.signOut();
+        gate.accepted = false;
+        await expectLater(
+          vault.signIn(
+            'alice',
+            'alice correct password',
+            true,
+            enableBiometrics: true,
+          ),
+          throwsFormatException,
+        );
+        expect(vault.username, isNull);
+        expect(vault.biometricEnabledFor('alice'), isFalse);
+        gate.accepted = true;
+        await expectLater(
+          vault.signIn(
+            'alice',
+            'incorrect password',
+            false,
+            enableBiometrics: true,
+          ),
+          throwsFormatException,
+        );
+        expect(vault.biometricEnabledFor('alice'), isFalse);
+        await vault.signIn(
+          'alice',
+          'alice correct password',
+          true,
+          enableBiometrics: true,
+        );
+        expect(vault.biometricEnabled, isTrue);
+        expect(
+          await vault.secure.read(key: 'lab-manager-mobile-session-v1'),
+          isNull,
+        );
+      } finally {
+        vault.dispose();
+        await root.delete(recursive: true);
+      }
+    },
+  );
+  test(
     'Encrypted accounts isolate devices and serialize concurrent saves',
     () async {
       FlutterSecureStorage.setMockInitialValues({});

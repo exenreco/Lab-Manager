@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="70 70 884 884">
 <defs>
  <linearGradient id="tile" x1="0" y1="0" x2=".75" y2="1"><stop stop-color="#515b58" stop-opacity=".86"/><stop offset=".42" stop-color="#202825" stop-opacity=".94"/><stop offset="1" stop-color="#111715" stop-opacity=".88"/></linearGradient>
  <linearGradient id="rim" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#eefcf5" stop-opacity=".68"/><stop offset=".4" stop-color="#b9d6c8" stop-opacity=".06"/><stop offset="1" stop-color="#80e2b3" stop-opacity=".38"/></linearGradient>

@@ -106,7 +106,10 @@ class _TabBridge extends CustomPainter {
   _TabBridge(this.position);
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
     final center = 32 + position * 64;
+    double boundedX(double x) => x.clamp(0.0, size.width);
     final rect = Rect.fromCenter(
       center: Offset(center, 26),
       width: 48,
@@ -118,11 +121,26 @@ class _TabBridge extends CustomPainter {
     );
     final neck = Path()
       ..moveTo(center - 16, 44)
-      ..cubicTo(center - 14, 66, center - 32, 70, center - 42, 70)
-      ..lineTo(center + 42, 70)
-      ..cubicTo(center + 32, 70, center + 14, 66, center + 16, 44)
+      ..cubicTo(
+        boundedX(center - 14),
+        66,
+        boundedX(center - 32),
+        70,
+        boundedX(center - 42),
+        70,
+      )
+      ..lineTo(boundedX(center + 42), 70)
+      ..cubicTo(
+        boundedX(center + 32),
+        70,
+        boundedX(center + 14),
+        66,
+        boundedX(center + 16),
+        44,
+      )
       ..close();
     canvas.drawPath(neck, Paint()..color = surface);
+    canvas.restore();
   }
 
   @override

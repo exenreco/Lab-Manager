@@ -1210,35 +1210,61 @@ impl LabManager {
                 self.local_terminal.show(ui);
             }
             Page::Storage => {
-                ui.heading(RichText::new("Settings").size(28.0));
-                ui.label("Your servers and connection settings are saved automatically.");
-                ui.add_space(22.0);
-                design::settings_card(ui, |ui| self.updates.show(ui, &self.data_root));
-                ui.add_space(16.0);
-                if let Some(root) = self.store.as_ref().and_then(|store| store.path.parent()) {
+                egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
                     design::settings_card(ui, |ui| {
-                        self.backup.controls(
-                            ui,
-                            root,
-                            &self.servers,
-                            &self.monitoring.database,
-                            (
-                                self.auth.signed_in.as_deref().unwrap_or(""),
-                                self.auth.profile.avatar,
-                            ),
-                        )
+                        ui.label(RichText::new("Desktop app").size(18.0).strong());
+                        ui.add_space(10.0);
+                        ui.label("Lab Manager 0.1.0 · First desktop alpha");
+                        ui.add_space(8.0);
+                        ui.small("Your devices and connection settings are saved automatically on this computer.");
+                        ui.add_space(12.0);
+                        ui.hyperlink_to("View project on GitHub", "https://github.com/exenreco/Lab-Manager");
+                        ui.add_space(16.0);
+                        self.updates.show(ui, &self.data_root);
                     });
                     ui.add_space(16.0);
-                }
-                design::settings_card(ui, |ui| {
-                    ui.strong("Inventory file");
-                    if let Some(store) = &self.store {
-                        ui.label(store.path.display().to_string());
+                    if let Some(root) = self.store.as_ref().and_then(|store| store.path.parent()) {
+                        design::settings_card(ui, |ui| {
+                            self.backup.controls(
+                                ui, root, &self.servers, &self.monitoring.database,
+                                (self.auth.signed_in.as_deref().unwrap_or(""), self.auth.profile.avatar),
+                            );
+                        });
+                        ui.add_space(16.0);
                     }
-                    ui.label(format!("{} saved servers", self.servers.len()));
-                    ui.label(
-                        "Passwords and keys are managed by OpenSSH, never stored in this file.",
-                    );
+                    design::settings_card(ui, |ui| {
+                        ui.label(RichText::new("Security").size(18.0).strong());
+                        ui.add_space(10.0);
+                        ui.small("Local account records are encrypted. SSH host fingerprints are verified before authentication. Passwords and keys are never stored in the inventory file.");
+                        ui.add_space(12.0);
+                        ui.label("Inventory file");
+                        if let Some(store) = &self.store {
+                            ui.label(store.path.display().to_string());
+                        }
+                        ui.small(format!("{} saved devices", self.servers.len()));
+                    });
+                    ui.add_space(16.0);
+                    design::settings_card(ui, |ui| {
+                        ui.label(RichText::new("About & licenses").size(18.0).strong());
+                        ui.add_space(10.0);
+                        ui.small("Apache License 2.0. Manage devices, monitoring, backups and embedded terminals from your workspace.");
+                        ui.add_space(12.0);
+                        ui.collapsing("Open source licenses", |ui| {
+                            ui.label(include_str!("../NOTICE"));
+                            ui.add_space(12.0);
+                            ui.label(include_str!("../LICENSE"));
+                            ui.hyperlink_to("Dependency license information", "https://github.com/exenreco/Lab-Manager/blob/main/Cargo.toml");
+                        });
+                    });
+                    ui.add_space(16.0);
+                    design::settings_card(ui, |ui| {
+                        ui.label(RichText::new("Privacy policy").size(18.0).strong());
+                        ui.add_space(10.0);
+                        ui.small("Read the Lab Manager privacy policy for information about your data and privacy.");
+                        ui.add_space(12.0);
+                        ui.hyperlink_to("Read privacy policy", "https://www.exenreco.com/2026/11/lab-manager-privacy-policy");
+                    });
                 });
             }
         }

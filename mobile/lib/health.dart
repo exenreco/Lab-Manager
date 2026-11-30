@@ -97,24 +97,37 @@ class HealthMonitor extends ChangeNotifier {
   }
 }
 
-bool privateSubnet(String prefix) {
-  final parts = prefix.split('.').map(int.tryParse).toList();
-  if (parts.length != 3 || parts.any((v) => v == null || v < 0 || v > 255)) {
-    return false;
+/// Accept a private address, three-octet prefix, or explicit /24 subnet.
+/// Discovery stays bounded to the corresponding 254-host IPv4 subnet.
+String? discoverySubnet(String input) {
+  var value = input.trim();
+  if (value.endsWith('/24')) value = value.substring(0, value.length - 3);
+  if (value.endsWith('.')) value = value.substring(0, value.length - 1);
+  final octets = value.split('.');
+  if (octets.length != 3 && octets.length != 4) return null;
+  if (octets.any((part) => !RegExp(r'^\d{1,3}$').hasMatch(part))) {
+    return null;
   }
-  return parts[0] == 10 ||
-      (parts[0] == 172 && parts[1]! >= 16 && parts[1]! <= 31) ||
+  final parts = octets.map(int.parse).toList();
+  if (parts.any((v) => v > 255)) return null;
+  final private =
+      parts[0] == 10 ||
+      (parts[0] == 172 && parts[1] >= 16 && parts[1] <= 31) ||
       (parts[0] == 192 && parts[1] == 168);
+  return private ? parts.take(3).join('.') : null;
 }
+
+bool privateSubnet(String prefix) => discoverySubnet(prefix) != null;
 
 Future<List<Device>> discover(
   String prefix,
   bool Function() cancelled,
   void Function(int) progress,
 ) async {
-  if (!privateSubnet(prefix)) {
+  final subnet = discoverySubnet(prefix);
+  if (subnet == null) {
     throw const FormatException(
-      'Scan a private IPv4 subnet, such as 192.168.1.',
+      'Enter a private IPv4 address or /24 subnet, such as 10.10.10.1 or 10.10.10.0/24.',
     );
   }
   final found = <Device>[];
@@ -122,7 +135,7 @@ Future<List<Device>> discover(
   for (var start = 1; start <= 254 && !cancelled(); start += 12) {
     await Future.wait(
       List.generate((255 - start).clamp(0, 12), (offset) async {
-        final ip = '$prefix.${start + offset}';
+        final ip = '$subnet.${start + offset}';
         final results = await Future.wait(
           [80, 443, 22, 8006].map((port) => reachable(ip, port)),
         );
