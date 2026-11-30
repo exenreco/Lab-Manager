@@ -25,7 +25,7 @@ class DeviceStatusTabs extends StatelessWidget {
       builder: (context, position, _) => CustomPaint(
         painter: _TabBridge(position),
         child: Align(
-          alignment: Alignment.topCenter,
+          alignment: Alignment.topLeft,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -106,7 +106,7 @@ class _TabBridge extends CustomPainter {
   _TabBridge(this.position);
   @override
   void paint(Canvas canvas, Size size) {
-    final center = size.width / 2 + (position - 1) * 64;
+    final center = 32 + position * 64;
     final rect = Rect.fromCenter(
       center: Offset(center, 26),
       width: 48,

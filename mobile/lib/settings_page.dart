@@ -105,8 +105,6 @@ class SettingsPage extends StatelessWidget {
       16 + MediaQuery.paddingOf(context).bottom,
     ),
     children: [
-      Text('Settings', style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 20),
       panel([
         const Text(
           'Mobile app',
