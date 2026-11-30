@@ -12,6 +12,9 @@ and iOS purchases do not transfer between stores.
 - Android Play package: `com.lab_manager` (reserved by the supplied Play app record).
 - Android emulator/preview package: `com.exenreco.labmanager.mobile`, preserving existing local data.
 - Play Console app: `4974961958833291606`, developer `7621053881343264068`.
+- [Android product](https://play.google.com/console/u/0/developers/7621053881343264068/app/4974961958833291606/one-time-products/sku/com.exenreco.labmanager.remove_ads):
+  `permanent` Buy option Active, backwards compatible, USD 9.99 US price and
+  localized prices in 174 countries/regions. Multi-quantity is disabled.
 - iOS bundle: `com.exenreco.labmanager.mobile`, registered to team `PBA93F33RM`.
 - iOS listing name: `Lab Manager: Home Lab` (the original name is unavailable).
 - [iOS app record](https://appstoreconnect.apple.com/apps/6841198857/distribution).
@@ -24,10 +27,12 @@ and iOS purchases do not transfer between stores.
 - Description: `Permanently remove banner ads from Devices, Monitoring and Terminals. One-time purchase; no subscription.`
 - Apple type: Non-Consumable. Google type: One-time product, permanent purchase.
 
-Play requires an uploaded billing-enabled build before product creation. The
-mobile workflow produces APK and AAB previews with Billing permission. Preview
-bundles require release upload signing before uploading to Play. Store activation,
-availability, payment agreements and app review are separate store steps.
+Play accepted billing-enabled bundle version 1 (0.1.0). The
+[internal testing release](https://play.google.com/console/u/0/developers/7621053881343264068/app/4974961958833291606/tracks/4701581784202884820/releases/1/prepare)
+is saved as a draft and has not been rolled out. The mobile workflow produces
+APK and AAB previews with Billing permission. Preview bundles require release
+upload signing before uploading to Play. Store release, payment agreements and
+app review are separate store steps.
 Never buy the production product to test it: use Play license testers/internal
 testing and Apple sandbox/StoreKit testing.
 
@@ -49,6 +54,12 @@ at 1170 × 2532, using mock store data with the configured USD 9.99 price. Revie
 notes explicitly identify this render. To regenerate it from `mobile`, run
 `flutter test --dart-define=LAB_MANAGER_CAPTURE_REVIEW=true --dart-define=LAB_MANAGER_REVIEW_FONT=<Roboto TTF path> test/purchases_test.dart`.
 Normal tests retain the narrow 320-pixel layout and do not write images.
+
+The 28 mobile tests and native package builds pass. Purchases and restore have
+automated mock-store coverage; real store transactions have not been performed.
+End-to-end store testing requires a released Play testing build with license
+testers, or an appropriately signed iOS sandbox build. Current iOS packages are
+intentionally unsigned, as requested.
 
 ## Verification and lifecycle
 
