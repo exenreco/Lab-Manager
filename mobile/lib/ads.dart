@@ -79,6 +79,8 @@ class AdsController extends ChangeNotifier {
   static final instance = AdsController(GoogleAdsPrivacy());
   final AdsPrivacyBackend backend;
   bool ready = false, privacyOptionsRequired = false, busy = false;
+  String status = 'Advertising has not started.';
+  int requestVersion = 0;
   bool _initialized = false;
   Future<void>? _startup;
   AdsController(this.backend);
@@ -88,19 +90,44 @@ class AdsController extends ChangeNotifier {
           defaultTargetPlatform == TargetPlatform.iOS);
 
   Future<void> start() => _startup ??= _start();
+  Future<void> retry() async {
+    if (busy) return;
+    requestVersion++;
+    ready = false;
+    _startup = null;
+    notifyListeners();
+    await start();
+  }
+
+  void reportBannerFailure() {
+    status = 'Ad unavailable. Check your internet connection or network filtering, then retry.';
+    notifyListeners();
+  }
+
   Future<void> _start() async {
+    busy = true;
+    status = 'Checking advertising privacy and connectivity…';
+    notifyListeners();
     try {
       await backend.updateConsent();
       await backend.collectConsent();
       await _refresh();
     } catch (_) {
-      // Consent/network/SDK errors never prevent access to the local workspace.
+      // Ask UMP itself whether an existing consent decision permits requests.
+      // Never infer permission from an app-maintained consent cache.
       ready = false;
       try {
-        privacyOptionsRequired = await backend.needsPrivacyOptions();
+        await _refresh();
       } catch (_) {
-        /* No SDK available. */
+        ready = false;
       }
+      if (!ready) {
+        status =
+            'Ads unavailable: the advertising privacy check could not complete. '
+            'Check your internet connection or network filtering, then retry.';
+      }
+    } finally {
+      busy = false;
       notifyListeners();
     }
   }
@@ -113,11 +140,15 @@ class AdsController extends ChangeNotifier {
       _initialized = true;
     }
     ready = allowed && _initialized;
+    status = ready
+        ? 'Advertising is ready.'
+        : 'Waiting for advertising privacy permission.';
     notifyListeners();
   }
 
   Future<void> changePrivacyOptions() async {
     if (busy) return;
+    requestVersion++;
     busy = true;
     ready = false;
     notifyListeners();
@@ -147,8 +178,11 @@ class AppBanner extends StatelessWidget {
         return LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth.clamp(0, 728).floor();
-            if (width < 320) return const SizedBox.shrink();
-            return _AdaptiveBanner(key: ValueKey(width), width: width);
+            if (width <= 0) return const SizedBox.shrink();
+            return _AdaptiveBanner(
+              key: ValueKey((width, AdsController.instance.requestVersion)),
+              width: width,
+            );
           },
         );
       },
@@ -167,6 +201,7 @@ class _AdaptiveBannerState extends State<_AdaptiveBanner>
     with WidgetsBindingObserver {
   BannerAd? _ad;
   AdSize? _size;
+  Timer? _loadTimeout;
   bool _loaded = false, _failed = false;
   int _generation = 0;
   @override
@@ -183,7 +218,7 @@ class _AdaptiveBannerState extends State<_AdaptiveBanner>
         widget.width,
       );
       if (!mounted || generation != _generation) return;
-      if (size == null) {
+      if (size == null || size.width > widget.width) {
         setState(() => _failed = true);
         return;
       }
@@ -203,27 +238,45 @@ class _AdaptiveBannerState extends State<_AdaptiveBanner>
               ad.dispose();
               return;
             }
+            _loadTimeout?.cancel();
             setState(() => _loaded = true);
           },
           onAdFailedToLoad: (ad, error) {
             ad.dispose();
             if (mounted && generation == _generation) {
+              _loadTimeout?.cancel();
               _ad = null;
               setState(() => _failed = true);
+              AdsController.instance.reportBannerFailure();
             }
           },
         ),
       );
       _ad = ad;
+      _loadTimeout = Timer(const Duration(seconds: 20), () {
+        if (!mounted || generation != _generation || _loaded) return;
+        _generation++;
+        _ad = null;
+        ad.dispose();
+        setState(() => _failed = true);
+        AdsController.instance.reportBannerFailure();
+      });
       await ad.load();
     } catch (_) {
-      if (mounted && generation == _generation) setState(() => _failed = true);
+      if (mounted && generation == _generation) {
+        _loadTimeout?.cancel();
+        _ad?.dispose();
+        _ad = null;
+        setState(() => _failed = true);
+        AdsController.instance.reportBannerFailure();
+      }
     }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) {
+      _loadTimeout?.cancel();
       _generation++;
       final ad = _ad;
       setState(() {
@@ -242,13 +295,14 @@ class _AdaptiveBannerState extends State<_AdaptiveBanner>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _generation++;
+    _loadTimeout?.cancel();
     _ad?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_failed) return const SizedBox.shrink();
+    if (_failed || !_loaded) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 24),
       child: SizedBox(

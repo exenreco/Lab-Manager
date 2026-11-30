@@ -38,6 +38,39 @@ class FakeAdsPrivacy implements AdsPrivacyBackend {
 
 void main() {
   test(
+    'A failed attempt can be retried without restarting or duplicate setup',
+    () async {
+      final backend = FakeAdsPrivacy()..fail = true;
+      final ads = AdsController(backend);
+      await ads.start();
+      expect(ads.ready, isFalse);
+      expect(ads.status, contains('Ads unavailable'));
+      backend.fail = false;
+      backend.allowed = true;
+      await Future.wait([ads.retry(), ads.retry()]);
+      expect(ads.ready, isTrue);
+      expect(ads.busy, isFalse);
+      expect(ads.requestVersion, 1);
+      expect(backend.calls.where((c) => c == 'update').length, 2);
+      expect(backend.calls.where((c) => c == 'initialize').length, 1);
+      ads.dispose();
+    },
+  );
+
+  test(
+    'A network failure uses existing consent only when UMP permits ads',
+    () async {
+      final backend = FakeAdsPrivacy()
+        ..fail = true
+        ..allowed = true;
+      final ads = AdsController(backend);
+      await ads.start();
+      expect(ads.ready, isTrue);
+      expect(backend.calls, ['update', 'allowed', 'initialize']);
+      ads.dispose();
+    },
+  );
+  test(
     'Consent is checked before initialization and only once per launch',
     () async {
       final backend = FakeAdsPrivacy()..allowed = true;

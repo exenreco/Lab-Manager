@@ -284,6 +284,7 @@ class _DevicesPageState extends State<DevicesPage> {
             }),
           ),
           Card(
+            margin: const EdgeInsets.symmetric(horizontal: 4),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(22),
             ),

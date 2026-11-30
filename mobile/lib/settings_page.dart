@@ -259,6 +259,25 @@ class SettingsPage extends StatelessWidget {
         ),
         ListenableBuilder(
           listenable: AdsController.instance,
+          builder: (context, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 12),
+              Text(
+                AdsController.instance.status,
+                style: const TextStyle(color: Colors.grey, fontSize: 12),
+              ),
+              TextButton(
+                onPressed: AdsController.instance.busy
+                    ? null
+                    : AdsController.instance.retry,
+                child: const Text('Retry loading ads'),
+              ),
+            ],
+          ),
+        ),
+        ListenableBuilder(
+          listenable: AdsController.instance,
           builder: (context, _) => AdsController.instance.privacyOptionsRequired
               ? TextButton(
                   onPressed: AdsController.instance.busy
