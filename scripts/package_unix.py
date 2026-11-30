@@ -11,7 +11,9 @@ import tomllib
 
 version = tomllib.loads(Path('Cargo.toml').read_text())['package']['version']
 system = platform.system()
-arch = {'arm64': 'aarch64', 'AMD64': 'x86_64'}.get(platform.machine(), platform.machine())
+target_triple = os.environ.get('LAB_MANAGER_TARGET', '')
+arch = 'aarch64' if target_triple == 'aarch64-apple-darwin' else {'arm64': 'aarch64', 'AMD64': 'x86_64'}.get(platform.machine(), platform.machine())
+build_binary = Path('target') / target_triple / 'release/lab-manager' if target_triple else Path('target/release/lab-manager')
 dist = Path('dist')
 dist.mkdir(exist_ok=True)
 stage = Path('target/native-package')
@@ -24,7 +26,8 @@ if system == 'Darwin':
     resources = app / 'Contents/Resources'
     binary.mkdir(parents=True, exist_ok=True)
     resources.mkdir(parents=True, exist_ok=True)
-    shutil.copy2('target/release/lab-manager', binary / 'lab-manager')
+    shutil.copy2(build_binary, binary / 'lab-manager')
+    subprocess.run(['lipo', '-verify_arch', 'arm64' if arch == 'aarch64' else 'x86_64', str(binary / 'lab-manager')], check=True)
     for notice in notices:
         shutil.copy2(notice, resources)
     shutil.copy2('assets/app-icon.icns', resources / 'LabManager.icns')

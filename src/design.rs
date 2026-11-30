@@ -226,9 +226,23 @@ pub fn settings_card<R>(
     ui: &mut egui::Ui,
     content: impl FnOnce(&mut egui::Ui) -> R,
 ) -> egui::InnerResponse<R> {
-    card().show(ui, |ui| {
-        ui.set_width(ui.available_width());
-        content(ui)
+    ui.scope(|ui| {
+        let style = ui.style_mut();
+        style.spacing.button_padding = Vec2::new(18.0, 10.0);
+        for visuals in [
+            &mut style.visuals.widgets.inactive,
+            &mut style.visuals.widgets.hovered,
+            &mut style.visuals.widgets.active,
+        ] {
+            visuals.corner_radius = egui::CornerRadius::same(24);
+            visuals.fg_stroke.color = Color32::from_rgb(73, 185, 128);
+        }
+        card()
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                content(ui)
+            })
+            .inner
     })
 }
 

@@ -6,6 +6,10 @@ on:
         description: Build only Linux packages
         type: boolean
         default: false
+      arm64_only:
+        description: Build only Apple Silicon using the Intel macOS SDK
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -13,12 +17,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.linux_only && '[{"os":"ubuntu-24.04","platform":"linux-x86_64"}]' || '[{"os":"ubuntu-24.04","platform":"linux-x86_64"},{"os":"macos-15","platform":"macos-aarch64"},{"os":"macos-15-intel","platform":"macos-x86_64"}]') }}
+        include: ${{ fromJSON(inputs.arm64_only && '[{"os":"macos-15-intel","platform":"macos-aarch64","target":"aarch64-apple-darwin"}]' || inputs.linux_only && '[{"os":"ubuntu-24.04","platform":"linux-x86_64"}]' || '[{"os":"ubuntu-24.04","platform":"linux-x86_64"},{"os":"macos-15-intel","platform":"macos-aarch64","target":"aarch64-apple-darwin"},{"os":"macos-15-intel","platform":"macos-x86_64"}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
       CARGO_INCREMENTAL: '0'
       MACOSX_DEPLOYMENT_TARGET: '12.0'
+      LAB_MANAGER_TARGET: ${{ matrix.target || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -37,7 +42,13 @@ jobs:
           cargo test --locked --all-targets
           cargo clippy --locked --all-targets -- -D warnings
       - name: Build
-        run: cargo build --locked --release
+        run: |
+          if [ -n "$LAB_MANAGER_TARGET" ]; then
+            rustup target add "$LAB_MANAGER_TARGET"
+            cargo build --locked --release --target "$LAB_MANAGER_TARGET"
+          else
+            cargo build --locked --release
+          fi
       - name: License notices
         run: python3 scripts/third_party.py
       - name: Package
