@@ -27,7 +27,7 @@ if system == 'Darwin':
     binary.mkdir(parents=True, exist_ok=True)
     resources.mkdir(parents=True, exist_ok=True)
     shutil.copy2(build_binary, binary / 'lab-manager')
-    subprocess.run(['lipo', '-verify_arch', 'arm64' if arch == 'aarch64' else 'x86_64', str(binary / 'lab-manager')], check=True)
+    subprocess.run(['lipo', str(binary / 'lab-manager'), '-verify_arch', 'arm64' if arch == 'aarch64' else 'x86_64'], check=True)
     for notice in notices:
         shutil.copy2(notice, resources)
     shutil.copy2('assets/app-icon.icns', resources / 'LabManager.icns')
