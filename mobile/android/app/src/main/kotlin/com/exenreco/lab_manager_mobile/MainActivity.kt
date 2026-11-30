@@ -37,7 +37,7 @@ class MainActivity : FlutterFragmentActivity() {
             if (!verifier.verify(Base64.decode(signed, Base64.DEFAULT))) return false
             val receipt = JSONObject(data)
             receipt.optString("packageName") == packageName &&
-                receipt.optString("productId") == "remove_ads" &&
+                receipt.optString("productId") == "com.exenreco.labmanager.remove_ads" &&
                 receipt.optInt("purchaseState", -1) == 0 &&
                 receipt.optString("purchaseToken").isNotEmpty()
         } catch (_: Exception) {

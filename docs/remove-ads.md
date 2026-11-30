@@ -1,6 +1,6 @@
 # Remove Ads
 
-Mobile has a permanent, non-consumable `remove_ads` purchase. The requested US
+Mobile has a permanent, non-consumable `com.exenreco.labmanager.remove_ads` purchase. The requested US
 base price is USD 9.99. The UI displays the store's localized price, never a
 hard-coded fallback price. It removes banners from Devices, Monitoring and
 Terminals; no other features are restricted. Purchases restore using the same
@@ -13,7 +13,7 @@ and iOS purchases do not transfer between stores.
 - Play Console app: `4974961958833291606`, developer `7621053881343264068`.
 - iOS bundle: `com.exenreco.labmanager.mobile`, registered to team `PBA93F33RM`.
 - iOS listing name: `Lab Manager: Home Lab` (the original name is unavailable).
-- Product ID on both stores: `remove_ads`.
+- Product ID on both stores: `com.exenreco.labmanager.remove_ads`.
 - Display name: `Remove Ads`.
 - Description: `Permanently remove banner ads from Devices, Monitoring and Terminals. One-time purchase; no subscription.`
 - Apple type: Non-Consumable. Google type: One-time product, permanent purchase.
