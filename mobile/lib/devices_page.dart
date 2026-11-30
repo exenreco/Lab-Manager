@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'device.dart';
 import 'health.dart';
 import 'ui.dart';
+import 'ads.dart';
 import 'vault.dart';
 import 'walkthrough.dart';
 import 'status_tabs.dart';
@@ -264,6 +265,7 @@ class _DevicesPageState extends State<DevicesPage> {
               ),
             ],
           ),
+          const AppBanner(),
           const SizedBox(height: 20),
           DeviceStatusTabs(
             selected: _filter,

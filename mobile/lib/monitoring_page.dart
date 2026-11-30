@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'device.dart';
 import 'health.dart';
 import 'ui.dart';
+import 'ads.dart';
 import 'vault.dart';
 
 class MonitoringPage extends StatefulWidget {
@@ -27,7 +28,17 @@ class _MonitoringPageState extends State<MonitoringPage> {
   Widget build(BuildContext context) {
     final devices = widget.vault.devices, health = widget.health;
     if (devices.isEmpty) {
-      return const Center(child: Text('Add a device to start monitoring.'));
+      return const Column(
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: AppBanner(),
+          ),
+          Expanded(
+            child: Center(child: Text('Add a device to start monitoring.')),
+          ),
+        ],
+      );
     }
     final device =
         devices.where((d) => d.ip == _selected).firstOrNull ?? devices.first;
@@ -66,6 +77,7 @@ class _MonitoringPageState extends State<MonitoringPage> {
           'Device health and service availability while the app is open.',
           style: TextStyle(color: Colors.grey),
         ),
+        const AppBanner(),
         const SizedBox(height: 16),
         Align(
           alignment: Alignment.centerLeft,

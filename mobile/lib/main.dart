@@ -17,6 +17,7 @@ import 'settings_page.dart';
 import 'terminal_page.dart';
 import 'transfer.dart';
 import 'ui.dart';
+import 'ads.dart';
 import 'vault.dart';
 import 'profile_panel.dart';
 import 'walkthrough.dart';
@@ -160,7 +161,8 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
       }
     };
     health.start();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (AdsController.supported) await AdsController.instance.start();
       if (mounted && widget.vault.needsWalkthrough) unawaited(walkthrough());
     });
   }

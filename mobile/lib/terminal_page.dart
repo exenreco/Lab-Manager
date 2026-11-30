@@ -9,6 +9,7 @@ import 'package:xterm/xterm.dart';
 import 'device.dart';
 import 'vault.dart';
 import 'ui.dart';
+import 'ads.dart';
 
 class RemoteTab {
   final Device device;
@@ -403,25 +404,39 @@ class TerminalPage extends StatelessWidget {
     builder: (context, _) {
       final active = hub.active;
       if (active == null) {
-        return Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Glyph('terminal', size: 48, color: green),
-              const SizedBox(height: 16),
-              const Text('Your remote shells, right here.'),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: add,
-                icon: const Glyph('plus', color: navigation),
-                label: const Text('Connect to a device'),
+        return Column(
+          children: [
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: AppBanner(),
+            ),
+            Expanded(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Glyph('terminal', size: 48, color: green),
+                    const SizedBox(height: 16),
+                    const Text('Your remote shells, right here.'),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: add,
+                      icon: const Glyph('plus', color: navigation),
+                      label: const Text('Connect to a device'),
+                    ),
+                  ],
+                ),
               ),
-            ],
-          ),
+            ),
+          ],
         );
       }
       return Column(
         children: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: AppBanner(),
+          ),
           Container(
             color: navigation,
             height: 52,

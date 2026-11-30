@@ -29,3 +29,18 @@ The **Android and iOS builds** GitHub Actions workflow creates a verified test-s
 Android backup/restore of app-private data is disabled because encrypted files without their hardware-protected vault key are not portable. Back up devices using the in-app export. Key loss does not cause existing vault files to be overwritten.
 
 Apache License 2.0. Source and icon license texts are bundled in assets. Flutter includes third-party package notices in its license registry.
+
+## AdMob banners
+
+Google Mobile Ads Flutter plugin 9.2.0 displays adaptive banners below the Devices search/actions row, below the Monitoring heading, and above the terminal tabs (also on empty Monitoring/Terminal pages). Slots reserve space for the native ad; they never overlay terminal output or the footer and are removed when the keyboard is open. Ads are disposed when leaving a page or backgrounding the app. No inventory, host addresses, notes, usernames, credentials or terminal content are supplied in ad requests. Requests explicitly use non-personalized ads.
+
+Android application ID: `ca-app-pub-9696662815161119~9162622145`; banner unit: `ca-app-pub-9696662815161119/1294198429`.
+iOS application ID: `ca-app-pub-9696662815161119~8075616237`; banner unit: `ca-app-pub-9696662815161119/3807012828`.
+
+Normal release builds use the supplied production units. Debug builds always use Google's dedicated test units. GitHub Actions prerelease packages explicitly use `--dart-define=LAB_MANAGER_TEST_ADS=true`; use the same flag for locally tested release builds. Never click a live ad to test the integration.
+
+The UMP consent information update runs once per app launch after local sign-in. SDK initialization and banner requests wait until the consent form completes and `canRequestAds()` returns true. Failures leave the local workspace usable without ads. Settings → Privacy policy exposes Advertising privacy choices when UMP requires that entry point; opening it removes existing banners before choices can change. The app does not request ATT permission or implement IDFA tracking.
+
+Before distributing a live-ad build, configure and publish privacy messages for **both** application IDs in AdMob → Privacy & messaging, using the published Lab Manager privacy-policy URL. Review and publish the updated policy draft at `dist/privacy-policy-admob-review.html`: the previous policy states there are no ads. Update Google Play Data safety and Apple App Privacy disclosures for the Google SDK's processing; non-personalized ads still process network/device/ad-interaction data. This implementation does not configure mediation adapters. `SKAdNetworkItems` includes the 50 Google and buyer identifiers from Google's current iOS setup guide. Review this list when updating SDKs or adding mediation.
+
+References: https://developers.google.com/admob/flutter/quick-start, https://developers.google.com/admob/flutter/banner, https://developers.google.com/admob/flutter/privacy, https://support.google.com/admob/answer/6275345.

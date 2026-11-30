@@ -10,6 +10,7 @@ import 'device.dart';
 import 'health.dart';
 import 'transfer.dart';
 import 'ui.dart';
+import 'ads.dart';
 import 'vault.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -249,6 +250,34 @@ class SettingsPage extends StatelessWidget {
             }
           },
           child: const Text('Read privacy policy'),
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          'Mobile banners use Google AdMob. Your device inventory, notes, '
+          'credentials and terminal content are not included in ad requests.',
+          style: TextStyle(color: Colors.grey, fontSize: 12),
+        ),
+        ListenableBuilder(
+          listenable: AdsController.instance,
+          builder: (context, _) => AdsController.instance.privacyOptionsRequired
+              ? TextButton(
+                  onPressed: AdsController.instance.busy
+                      ? null
+                      : () async {
+                          try {
+                            await AdsController.instance.changePrivacyOptions();
+                          } catch (_) {
+                            if (context.mounted) {
+                              message(
+                                context,
+                                'Unable to open advertising privacy choices. Please try again.',
+                              );
+                            }
+                          }
+                        },
+                  child: const Text('Advertising privacy choices'),
+                )
+              : const SizedBox.shrink(),
         ),
       ]),
     ],
