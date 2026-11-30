@@ -17,8 +17,8 @@ and iOS purchases do not transfer between stores.
 - [iOS app record](https://appstoreconnect.apple.com/apps/6841198857/distribution).
 - [iOS purchase draft](https://appstoreconnect.apple.com/apps/6841198857/distribution/iaps/6841199515):
   Non-Consumable, USD 9.99 base price, English (U.S.) display metadata and
-  availability saved. Remains Prepare for Submission; needs a review screenshot
-  and submission with the first signed app version.
+  availability and a purchase-panel review screenshot saved. Remains Prepare
+  for Submission; requires submission with the first signed app version.
 - Product ID on both stores: `com.exenreco.labmanager.remove_ads`.
 - Display name: `Remove Ads`.
 - Description: `Permanently remove banner ads from Devices, Monitoring and Terminals. One-time purchase; no subscription.`
@@ -43,6 +43,12 @@ Keep a secure backup and export the password securely before moving build
 machines. Only the signed bundle and public certificate may be uploaded; never
 commit or upload the private key or its password. This upload key is separate
 from Google's app-signing key and the emulator's development identity.
+
+The review screenshot is rendered from the tested shared Flutter purchase panel
+at 1170 × 2532, using mock store data with the configured USD 9.99 price. Review
+notes explicitly identify this render. To regenerate it from `mobile`, run
+`flutter test --dart-define=LAB_MANAGER_CAPTURE_REVIEW=true --dart-define=LAB_MANAGER_REVIEW_FONT=<Roboto TTF path> test/purchases_test.dart`.
+Normal tests retain the narrow 320-pixel layout and do not write images.
 
 ## Verification and lifecycle
 

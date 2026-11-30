@@ -1,6 +1,10 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:lab_manager_mobile/purchases.dart';
@@ -190,17 +194,47 @@ void main() {
     'Purchase panel fits phone and uses store price and owned state',
     (tester) async {
       await purchases.start();
-      tester.view.physicalSize = const Size(320, 700);
+      tester.view.physicalSize =
+          const bool.fromEnvironment('LAB_MANAGER_CAPTURE_REVIEW')
+          ? const Size(390, 844)
+          : const Size(320, 700);
       tester.view.devicePixelRatio = 1;
+      final reviewImage = GlobalKey();
+      var theme = appTheme();
+      if (const bool.fromEnvironment('LAB_MANAGER_CAPTURE_REVIEW')) {
+        await tester.runAsync(() async {
+          final bytes = await File(
+            const String.fromEnvironment('LAB_MANAGER_REVIEW_FONT'),
+          ).readAsBytes();
+          final loader = FontLoader('LabReview')
+            ..addFont(Future.value(ByteData.sublistView(bytes)));
+          await loader.load();
+        });
+        theme = theme.copyWith(
+          textTheme: theme.textTheme.apply(fontFamily: 'LabReview'),
+          primaryTextTheme: theme.primaryTextTheme.apply(
+            fontFamily: 'LabReview',
+          ),
+        );
+      }
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
         MaterialApp(
-          theme: appTheme(),
-          home: Scaffold(
-            body: Padding(
-              padding: const EdgeInsets.all(20),
-              child: RemoveAdsSettings(controller: purchases),
+          theme: theme,
+          home: RepaintBoundary(
+            key: reviewImage,
+            child: Scaffold(
+              appBar: AppBar(title: const Text('Settings')),
+              body: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: RemoveAdsSettings(controller: purchases),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -209,6 +243,18 @@ void main() {
       expect(find.text(r'Remove ads · $9.99'), findsOneWidget);
       expect(find.text('Restore purchases'), findsOneWidget);
       expect(tester.takeException(), isNull);
+      if (const bool.fromEnvironment('LAB_MANAGER_CAPTURE_REVIEW')) {
+        await tester.runAsync(() async {
+          final boundary =
+              reviewImage.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary;
+          final image = await boundary.toImage(pixelRatio: 3);
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          await File('../dist/mobile/remove-ads-review.png')
+              .writeAsBytes(bytes!.buffer.asUint8List());
+          image.dispose();
+        });
+      }
       await tester.runAsync(() async {
         backend.stream.add([event(PurchaseStatus.purchased)]);
         await flush();
