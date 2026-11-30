@@ -111,7 +111,13 @@ class NativeBilling implements BillingBackend {
     }
     for (final purchase in response.pastPurchases) {
       if (purchase.productID == removeAdsProductId && await verify(purchase)) {
-        if (purchase.pendingCompletePurchase) await complete(purchase);
+        if (purchase.pendingCompletePurchase) {
+          try {
+            await complete(purchase);
+          } catch (_) {
+            // Delivery remains valid; the next ownership query retries acknowledgement.
+          }
+        }
         return true;
       }
     }

@@ -13,6 +13,11 @@ and iOS purchases do not transfer between stores.
 - Play Console app: `4974961958833291606`, developer `7621053881343264068`.
 - iOS bundle: `com.exenreco.labmanager.mobile`, registered to team `PBA93F33RM`.
 - iOS listing name: `Lab Manager: Home Lab` (the original name is unavailable).
+- [iOS app record](https://appstoreconnect.apple.com/apps/6841198857/distribution).
+- [iOS purchase draft](https://appstoreconnect.apple.com/apps/6841198857/distribution/iaps/6841199515):
+  Non-Consumable, USD 9.99 base price, English (U.S.) display metadata and
+  availability saved. Remains Prepare for Submission; needs a review screenshot
+  and submission with the first signed app version.
 - Product ID on both stores: `com.exenreco.labmanager.remove_ads`.
 - Display name: `Remove Ads`.
 - Description: `Permanently remove banner ads from Devices, Monitoring and Terminals. One-time purchase; no subscription.`
@@ -24,6 +29,14 @@ bundles require release upload signing before uploading to Play. Store activatio
 availability, payment agreements and app review are separate store steps.
 Never buy the production product to test it: use Play license testers/internal
 testing and Apple sandbox/StoreKit testing.
+
+Use `scripts/sign-android-bundle.ps1 -Bundle <preview.aab>` to replace the CI
+preview signature with a persistent upload identity. The private PKCS12 key and
+its Windows-user-protected password stay in ignored `release-private/android-upload`.
+Keep a secure backup and export the password securely before moving build
+machines. Only the signed bundle and public certificate may be uploaded; never
+commit or upload the private key or its password. This upload key is separate
+from Google's app-signing key and the emulator's development identity.
 
 ## Verification and lifecycle
 
