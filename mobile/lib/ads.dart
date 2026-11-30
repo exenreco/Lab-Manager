@@ -82,6 +82,7 @@ class AdsController extends ChangeNotifier {
   String status = 'Advertising has not started.';
   int requestVersion = 0;
   bool _initialized = false;
+  bool removed = false;
   Future<void>? _startup;
   AdsController(this.backend);
   static bool get supported =>
@@ -89,7 +90,17 @@ class AdsController extends ChangeNotifier {
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
 
-  Future<void> start() => _startup ??= _start();
+  Future<void> start() => removed ? Future.value() : (_startup ??= _start());
+  void setRemoved(bool value) {
+    if (removed == value) return;
+    removed = value;
+    requestVersion++;
+    ready = false;
+    if (!value) _startup = null;
+    notifyListeners();
+    if (!value && !busy) unawaited(start());
+  }
+
   Future<void> retry() async {
     if (busy) return;
     requestVersion++;
@@ -110,7 +121,9 @@ class AdsController extends ChangeNotifier {
     notifyListeners();
     try {
       await backend.updateConsent();
+      if (removed) return;
       await backend.collectConsent();
+      if (removed) return;
       await _refresh();
     } catch (_) {
       // Ask UMP itself whether an existing consent decision permits requests.
@@ -135,11 +148,15 @@ class AdsController extends ChangeNotifier {
   Future<void> _refresh() async {
     privacyOptionsRequired = await backend.needsPrivacyOptions();
     final allowed = await backend.canRequestAds();
+    if (removed) {
+      ready = false;
+      return;
+    }
     if (allowed && !_initialized) {
       await backend.initialize();
       _initialized = true;
     }
-    ready = allowed && _initialized;
+    ready = allowed && _initialized && !removed;
     status = ready
         ? 'Advertising is ready.'
         : 'Waiting for advertising privacy permission.';

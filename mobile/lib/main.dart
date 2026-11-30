@@ -18,6 +18,7 @@ import 'terminal_page.dart';
 import 'transfer.dart';
 import 'ui.dart';
 import 'ads.dart';
+import 'purchases.dart';
 import 'vault.dart';
 import 'profile_panel.dart';
 import 'walkthrough.dart';
@@ -56,7 +57,19 @@ class _LabManagerMobileState extends State<LabManagerMobile> {
     super.initState();
     vault.addListener(_changed);
     _load();
+    if (AdsController.supported) {
+      PurchasesController.instance.addListener(_purchaseChanged);
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await PurchasesController.instance.start();
+        if (!mounted) return;
+        _purchaseChanged();
+        await AdsController.instance.start();
+      });
+    }
   }
+
+  void _purchaseChanged() =>
+      AdsController.instance.setRemoved(PurchasesController.instance.owned);
 
   void _changed() {
     if (mounted) setState(() {});
@@ -73,6 +86,7 @@ class _LabManagerMobileState extends State<LabManagerMobile> {
   @override
   void dispose() {
     vault.removeListener(_changed);
+    PurchasesController.instance.removeListener(_purchaseChanged);
     if (widget.vault == null) vault.dispose();
     super.dispose();
   }
@@ -162,7 +176,6 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     };
     health.start();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (AdsController.supported) await AdsController.instance.start();
       if (mounted && widget.vault.needsWalkthrough) unawaited(walkthrough());
     });
   }

@@ -11,6 +11,7 @@ import 'health.dart';
 import 'transfer.dart';
 import 'ui.dart';
 import 'ads.dart';
+import 'purchases.dart';
 import 'vault.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -168,6 +169,7 @@ class SettingsPage extends StatelessWidget {
           label: const Text('Scan desktop QR'),
         ),
       ]),
+      panel([const RemoveAdsSettings()]),
       panel([
         const Text(
           'Security',
@@ -276,6 +278,88 @@ class SettingsPage extends StatelessWidget {
       ]),
     ],
   );
+}
+
+class RemoveAdsSettings extends StatelessWidget {
+  final PurchasesController? controller;
+  const RemoveAdsSettings({super.key, this.controller});
+  @override
+  Widget build(BuildContext context) {
+    final purchases = controller ?? PurchasesController.instance;
+    return ListenableBuilder(
+      listenable: purchases,
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Glyph('shield', color: green),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  purchases.owned ? 'Ads removed' : 'Remove ads',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Remove banner ads from Devices, Monitoring and Terminals with a permanent, one-time purchase. All other features stay available.',
+            style: TextStyle(color: Colors.grey, fontSize: 12),
+          ),
+          const SizedBox(height: 12),
+          Text(purchases.status, style: const TextStyle(fontSize: 12)),
+          if (purchases.busy) ...[
+            const SizedBox(height: 12),
+            const LinearProgressIndicator(),
+          ],
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              if (!purchases.owned)
+                FilledButton.icon(
+                  onPressed:
+                      !purchases.busy &&
+                          purchases.available &&
+                          purchases.product != null
+                      ? purchases.buy
+                      : null,
+                  icon: const Glyph('shield', color: navigation),
+                  label: Text(
+                    purchases.product == null
+                        ? 'Remove ads'
+                        : 'Remove ads · ${purchases.product!.price}',
+                  ),
+                ),
+              OutlinedButton.icon(
+                onPressed: !purchases.busy && purchases.available
+                    ? purchases.restore
+                    : null,
+                icon: const Glyph('refresh-cw'),
+                label: const Text('Restore purchases'),
+              ),
+              if (!purchases.busy)
+                TextButton(
+                  onPressed: purchases.refresh,
+                  child: const Text('Check store'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Restores on devices using the same Google Play or Apple Account. Purchases are separate between Android and iOS. No subscription.',
+            style: TextStyle(color: Colors.grey, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _BiometricSettings extends StatefulWidget {

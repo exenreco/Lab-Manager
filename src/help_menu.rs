@@ -73,6 +73,7 @@ pub fn show(ui: &mut egui::Ui) -> bool {
                     ui.set_width(width);
                     ui.horizontal(|ui| {
                         ui.strong("Help · Keyboard shortcuts");
+                        ui.add_space((ui.available_width() - 32.0).max(0.0));
                         let (rect, response) =
                             ui.allocate_exact_size(Vec2::splat(32.0), egui::Sense::click());
                         lab_manager::svg_icons::paint(

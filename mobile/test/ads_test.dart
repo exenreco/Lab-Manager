@@ -38,6 +38,25 @@ class FakeAdsPrivacy implements AdsPrivacyBackend {
 
 void main() {
   test(
+    'Removed ads never initialize and suppress an in-flight consent check',
+    () async {
+      final backend = FakeAdsPrivacy()..allowed = true;
+      final ads = AdsController(backend)..setRemoved(true);
+      await ads.start();
+      expect(backend.calls, isEmpty);
+      expect(ads.ready, isFalse);
+      ads.dispose();
+
+      final other = AdsController(backend);
+      final started = other.start();
+      other.setRemoved(true);
+      await started;
+      expect(other.ready, isFalse);
+      expect(backend.calls, isNot(contains('initialize')));
+      other.dispose();
+    },
+  );
+  test(
     'A failed attempt can be retried without restarting or duplicate setup',
     () async {
       final backend = FakeAdsPrivacy()..fail = true;
