@@ -178,3 +178,9 @@ Only the latest check retains detailed sensor/storage inventories; older checks 
 Device settings and Add Device include an OS selector. Automatic follows the selected device icon; a manual OS choice survives later icon changes. Update / command displays the resolved OS as a badge and starts with its appropriate preset. Linux distribution presets omit sudo for the root account. Unknown distributions, Windows and appliances require an explicit custom command. iDRAC starts with read-only racadm getsysinfo; firmware packages and update commands must be reviewed separately. macOS starts with softwareupdate --list. No command runs until Run command in SSH terminal is clicked.
 
 Command sessions use the same tab strip, terminal controls and embedded terminal as SSH shell sessions, with an OS badge and no Add Terminal button while the command tab is selected. Ordinary SSH tabs retain device search and Add Terminal.
+
+### Desktop walkthrough
+
+Windows, macOS and Linux include an interactive guide that highlights the real search field, list/grid toggle, Add Device form, navigation and account menu. It starts once per local account and can be replayed using the route icon in Help. Try each highlighted control or use Previous/Next/Skip. The guide pauses while the Add Device form is open and resumes when it closes. It never inserts sample devices or runs commands automatically. Completion is remembered in that account's local data directory.
+
+Settings scrolls across the full workspace viewport, with its scrollbar at the window's right edge and card width/padding preserved. Dragging the scrollbar does not trigger custom window resizing.

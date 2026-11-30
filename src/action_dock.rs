@@ -35,13 +35,19 @@ pub fn search_controls(
             .max_rect(search_rect)
             .layout(egui::Layout::left_to_right(egui::Align::Center)),
     );
-    field.add(
+    let search_response = field.add(
         egui::TextEdit::singleline(search)
             .hint_text(egui::RichText::new("Search name or IP...").color(Color32::from_gray(100)))
             .desired_width((search_width - 24.0).max(20.0))
             .min_size(search_rect.size())
             .vertical_align(egui::Align::Center)
             .margin(egui::Margin::symmetric(12, 8)),
+    );
+    crate::walkthrough::target(
+        ui.ctx(),
+        "search",
+        search_response.rect,
+        search_response.changed(),
     );
     let dock_row = if one_row {
         row
@@ -138,6 +144,9 @@ fn action(
     #[cfg(test)]
     ui.ctx()
         .data_mut(|data| data.insert_temp(egui::Id::new(("collection_action", kind)), rect));
+    if kind == 1 {
+        crate::walkthrough::target(ui.ctx(), "add", rect, response.clicked());
+    }
     response.widget_info(|| {
         egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), label)
     });
@@ -205,6 +214,7 @@ pub fn view_toggle(ui: &mut egui::Ui, grid: &mut bool, icon_only: bool) -> egui:
     #[cfg(test)]
     ui.ctx()
         .data_mut(|data| data.insert_temp(egui::Id::new("collection_view_toggle"), rect));
+    crate::walkthrough::target(ui.ctx(), "view", rect, response.clicked());
     if response.clicked() {
         *grid = !*grid;
     }

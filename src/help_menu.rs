@@ -34,7 +34,8 @@ fn matching(search: &str) -> Vec<(&'static str, &'static str)> {
         .collect()
 }
 
-pub fn show(ui: &mut egui::Ui) {
+pub fn show(ui: &mut egui::Ui) -> bool {
+    let mut start_tour = false;
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(28.0), egui::Sense::click());
     let response = response
         .on_hover_text("Help and keyboard shortcuts")
@@ -70,7 +71,31 @@ pub fn show(ui: &mut egui::Ui) {
             .show(ui.ctx(), |ui| {
                 state.glass.show(ui, |ui| {
                     ui.set_width(width);
-                    ui.strong("Help · Keyboard shortcuts");
+                    ui.horizontal(|ui| {
+                        ui.strong("Help · Keyboard shortcuts");
+                        let (rect, response) =
+                            ui.allocate_exact_size(Vec2::splat(32.0), egui::Sense::click());
+                        lab_manager::svg_icons::paint(
+                            ui.painter(),
+                            rect.shrink(6.0),
+                            "route",
+                            Some(Color32::from_rgb(73, 185, 128)),
+                        );
+                        response.widget_info(|| {
+                            egui::WidgetInfo::labeled(
+                                egui::WidgetType::Button,
+                                true,
+                                "Start interactive walkthrough",
+                            )
+                        });
+                        if response
+                            .on_hover_text("Start interactive walkthrough")
+                            .clicked()
+                        {
+                            start_tour = true;
+                            ui.memory_mut(|m| m.close_popup());
+                        }
+                    });
                     if ui
                         .add(
                             egui::TextEdit::singleline(&mut state.search)
@@ -170,6 +195,7 @@ pub fn show(ui: &mut egui::Ui) {
         }
     }
     ui.ctx().data_mut(|d| d.insert_temp(state_id, state));
+    start_tour
 }
 
 #[cfg(test)]

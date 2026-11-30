@@ -27,6 +27,7 @@ mod terminal_search;
 #[cfg(test)]
 mod ui_tests;
 mod update_panel;
+mod walkthrough;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Page {
@@ -101,6 +102,7 @@ struct LabManager {
     discovery: discovery_screen::DiscoveryScreen,
     backup: backup_ui::BackupUi,
     updates: update_panel::UpdatePanel,
+    tour: walkthrough::Tour,
 }
 
 impl LabManager {
@@ -132,6 +134,7 @@ impl LabManager {
             discovery: discovery_screen::DiscoveryScreen::default(),
             backup: Default::default(),
             updates: Default::default(),
+            tour: Default::default(),
             page: Page::Devices,
             server_form: ServerForm::default(),
             right_sidebar: sidebar::RightSidebar::default(),
@@ -210,6 +213,9 @@ impl LabManager {
                     .load(store.path.with_file_name("monitoring.json"));
                 self.notifications
                     .load(store.path.with_file_name("notifications.json"));
+                if let Some(root) = store.path.parent() {
+                    self.tour.load(root);
+                }
                 self.store = Some(store);
                 self.servers = servers;
                 self.writable = true;
@@ -1106,7 +1112,11 @@ impl LabManager {
                             profile_width,
                         );
                     }
-                    help_menu::show(&mut controls);
+                    if help_menu::show(&mut controls) {
+                        self.change_page(Page::Devices);
+                        self.right_sidebar.open = false;
+                        self.tour.start();
+                    }
                     if design::history_icon(
                         &mut controls,
                         true,
@@ -1173,6 +1183,7 @@ impl LabManager {
         self.remove = None;
         self.right_sidebar.open = false;
         self.server_form = ServerForm::default();
+        self.tour = Default::default();
         self.message.clear();
         self.page = Page::Devices;
     }
@@ -1210,8 +1221,11 @@ impl LabManager {
                 self.local_terminal.show(ui);
             }
             Page::Storage => {
-                egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
+                ui.spacing_mut().scroll.floating = false;
+                ui.spacing_mut().scroll.bar_outer_margin = 0.0;
+                let scroll = egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                    egui::Frame::new().inner_margin(egui::Margin { left: 28, right: 28, top: 40, bottom: 28 }).show(ui, |ui| {
+                    ui.set_width(ui.available_width().min(820.0));
                     design::settings_card(ui, |ui| {
                         ui.label(RichText::new("Desktop app").size(18.0).strong());
                         ui.add_space(10.0);
@@ -1265,6 +1279,14 @@ impl LabManager {
                         ui.add_space(12.0);
                         ui.hyperlink_to("Read privacy policy", "https://www.exenreco.com/2026/11/lab-manager-privacy-policy");
                     });
+                    });
+                });
+                let scrollbar = egui::Rect::from_min_max(
+                    egui::pos2(scroll.inner_rect.right(), scroll.inner_rect.top()),
+                    egui::pos2(ui.max_rect().right(), scroll.inner_rect.bottom()),
+                );
+                ui.ctx().data_mut(|d| {
+                    d.insert_temp(egui::Id::new("settings_scrollbar_bounds"), scrollbar)
                 });
             }
         }
@@ -1349,6 +1371,7 @@ impl eframe::App for LabManager {
         design::BLACK.to_normalized_gamma_f32()
     }
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        ctx.data_mut(|d| d.remove::<egui::Rect>(egui::Id::new("settings_scrollbar_bounds")));
         self.updates.tick(ctx, &self.data_root);
         if self.auth.signed_in.is_none() {
             self.toolbar(ctx);
@@ -1369,6 +1392,10 @@ impl eframe::App for LabManager {
             return;
         }
         self.load_signed_in_inventory();
+        walkthrough::begin_frame(ctx);
+        if self.tour.active && self.tour.step <= 2 && self.page != Page::Devices {
+            self.change_page(Page::Devices);
+        }
         lab_manager::icon_assets::set_root(
             ctx,
             self.store
@@ -1490,12 +1517,18 @@ impl eframe::App for LabManager {
                 });
             });
         egui::CentralPanel::default()
-            .frame(
-                egui::Frame::new()
-                    .fill(design::WORKSPACE)
-                    .inner_margin(28.0),
-            )
+            .frame(egui::Frame::new().fill(design::WORKSPACE).inner_margin(
+                if self.page == Page::Storage {
+                    0.0
+                } else {
+                    28.0
+                },
+            ))
             .show(ctx, |ui| {
+                if self.page == Page::Storage {
+                    self.content(ui);
+                    return;
+                }
                 ui.add_space(12.0);
                 let dashboard = matches!(self.page, Page::Devices | Page::Monitoring | Page::Local);
                 let width = if dashboard {
@@ -1565,6 +1598,10 @@ impl eframe::App for LabManager {
                 }
                 Err(error) => self.backup.result(Err(error)),
             }
+        }
+        self.tour.show(ctx, self.right_sidebar.open);
+        if let Some(error) = self.tour.error.take() {
+            self.notify(error);
         }
         self.apply_reorder();
         for notice in std::mem::take(&mut self.discovery.notifications) {

@@ -237,6 +237,7 @@ pub fn settings_card<R>(
             visuals.corner_radius = egui::CornerRadius::same(24);
             visuals.fg_stroke.color = Color32::from_rgb(73, 185, 128);
         }
+        style.visuals.widgets.active.fg_stroke.color = Color32::from_gray(230);
         card()
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
@@ -262,6 +263,12 @@ pub fn resize_window(ctx: &egui::Context) {
     let Some(pointer) = pointer else {
         return;
     };
+    if ctx
+        .data(|d| d.get_temp::<egui::Rect>(egui::Id::new("settings_scrollbar_bounds")))
+        .is_some_and(|rect| rect.contains(pointer))
+    {
+        return;
+    }
     let rect = ctx.screen_rect();
     if !rect.contains(pointer) {
         return;
@@ -413,6 +420,12 @@ pub fn nav_group(
     for (index, label) in labels.iter().enumerate() {
         let (rect, response) =
             ui.allocate_exact_size(Vec2::new(ui.available_width(), 34.0), egui::Sense::click());
+        crate::walkthrough::target(
+            ui.ctx(),
+            label,
+            rect.intersect(ui.clip_rect()),
+            response.clicked(),
+        );
         if response.hovered() {
             hovered = Some(index);
         }

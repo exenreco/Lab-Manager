@@ -252,6 +252,7 @@ pub enum ProfileAction {
 
 pub fn menu(ui: &mut egui::Ui, username: &str, profile: &Profile, width: f32) -> ProfileAction {
     let (rect, response) = ui.allocate_exact_size(Vec2::new(width, 32.0), egui::Sense::click());
+    crate::walkthrough::target(ui.ctx(), "profile", rect, response.clicked());
     response.widget_info(|| {
         egui::WidgetInfo::labeled(
             egui::WidgetType::Button,

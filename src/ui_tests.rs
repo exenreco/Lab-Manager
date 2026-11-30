@@ -1,5 +1,43 @@
 use super::*;
 
+#[test]
+fn settings_scrollbar_drags_do_not_resize_the_window() {
+    for scrollbar_present in [false, true] {
+        let ctx = egui::Context::default();
+        let point = egui::pos2(1098.0, 200.0);
+        let output = ctx.run(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    Vec2::new(1100.0, 760.0),
+                )),
+                events: vec![egui::Event::PointerMoved(point), button(point, true)],
+                ..Default::default()
+            },
+            |ctx| {
+                if scrollbar_present {
+                    ctx.data_mut(|d| {
+                        d.insert_temp(
+                            egui::Id::new("settings_scrollbar_bounds"),
+                            egui::Rect::from_min_max(
+                                egui::pos2(1090.0, 44.0),
+                                egui::pos2(1100.0, 700.0),
+                            ),
+                        )
+                    });
+                }
+                design::resize_window(ctx);
+            },
+        );
+        let resized = output.viewport_output.values().any(|v| {
+            v.commands
+                .iter()
+                .any(|c| matches!(c, egui::ViewportCommand::BeginResize(_)))
+        });
+        assert_eq!(resized, !scrollbar_present);
+    }
+}
+
 pub(super) fn fixture() -> LabManager {
     let servers = (1..=2)
         .map(|n| {
@@ -44,6 +82,7 @@ pub(super) fn fixture() -> LabManager {
         discovery: Default::default(),
         backup: Default::default(),
         updates: Default::default(),
+        tour: Default::default(),
     }
 }
 

@@ -1,6 +1,7 @@
 use eframe::egui::{self, Color32};
 pub fn source(name: &str) -> &'static [u8] {
     match name {
+        "route" => include_bytes!("../assets/icons/route.svg"),
         "app-logo" => include_bytes!("../assets/app-icon.svg"),
         "wifi" => include_bytes!("../assets/icons/wifi.svg"),
         "wifi-off" => include_bytes!("../assets/icons/wifi-off.svg"),
