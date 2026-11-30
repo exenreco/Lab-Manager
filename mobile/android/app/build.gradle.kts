@@ -15,8 +15,13 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.exenreco.labmanager.mobile"
+        // The existing Play record reserves com.lab_manager. Previews keep
+        // their original identity and encrypted local accounts.
+        applicationId = if (providers.environmentVariable("LAB_MANAGER_PLAY_BUNDLE").orNull == "true") {
+            "com.lab_manager"
+        } else {
+            "com.exenreco.labmanager.mobile"
+        }
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 24

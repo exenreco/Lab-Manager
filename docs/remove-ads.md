@@ -9,7 +9,8 @@ and iOS purchases do not transfer between stores.
 
 ## Store configuration
 
-- Android package: `com.exenreco.labmanager.mobile`.
+- Android Play package: `com.lab_manager` (reserved by the supplied Play app record).
+- Android emulator/preview package: `com.exenreco.labmanager.mobile`, preserving existing local data.
 - Play Console app: `4974961958833291606`, developer `7621053881343264068`.
 - iOS bundle: `com.exenreco.labmanager.mobile`, registered to team `PBA93F33RM`.
 - iOS listing name: `Lab Manager: Home Lab` (the original name is unavailable).
@@ -29,6 +30,11 @@ bundles require release upload signing before uploading to Play. Store activatio
 availability, payment agreements and app review are separate store steps.
 Never buy the production product to test it: use Play license testers/internal
 testing and Apple sandbox/StoreKit testing.
+
+The AAB workflow sets `LAB_MANAGER_PLAY_BUNDLE=true` to select the existing Play
+package. The APK build omits that environment flag. Native receipt verification
+compares the signed package name against Android's actual runtime package, so
+both distributions verify their own receipts without sharing local vaults.
 
 Use `scripts/sign-android-bundle.ps1 -Bundle <preview.aab>` to replace the CI
 preview signature with a persistent upload identity. The private PKCS12 key and
