@@ -175,6 +175,28 @@ class SettingsPage extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         _BiometricSettings(vault: vault),
+        ListenableBuilder(
+          listenable: AdsController.instance,
+          builder: (context, _) => AdsController.instance.privacyOptionsRequired
+              ? TextButton(
+                  onPressed: AdsController.instance.busy
+                      ? null
+                      : () async {
+                          try {
+                            await AdsController.instance.changePrivacyOptions();
+                          } catch (_) {
+                            if (context.mounted) {
+                              message(
+                                context,
+                                'Unable to open advertising privacy choices. Please try again.',
+                              );
+                            }
+                          }
+                        },
+                  child: const Text('Advertising privacy choices'),
+                )
+              : const SizedBox.shrink(),
+        ),
         const SizedBox(height: 12),
         const Text(
           'Data uses authenticated encryption. The vault key is held in Android secure storage or iOS Keychain. Host fingerprints are verified before SSH authentication.',
@@ -250,53 +272,6 @@ class SettingsPage extends StatelessWidget {
             }
           },
           child: const Text('Read privacy policy'),
-        ),
-        const SizedBox(height: 10),
-        const Text(
-          'Mobile banners use Google AdMob. Your device inventory, notes, '
-          'credentials and terminal content are not included in ad requests.',
-          style: TextStyle(color: Colors.grey, fontSize: 12),
-        ),
-        ListenableBuilder(
-          listenable: AdsController.instance,
-          builder: (context, _) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 12),
-              Text(
-                AdsController.instance.status,
-                style: const TextStyle(color: Colors.grey, fontSize: 12),
-              ),
-              TextButton(
-                onPressed: AdsController.instance.busy
-                    ? null
-                    : AdsController.instance.retry,
-                child: const Text('Retry loading ads'),
-              ),
-            ],
-          ),
-        ),
-        ListenableBuilder(
-          listenable: AdsController.instance,
-          builder: (context, _) => AdsController.instance.privacyOptionsRequired
-              ? TextButton(
-                  onPressed: AdsController.instance.busy
-                      ? null
-                      : () async {
-                          try {
-                            await AdsController.instance.changePrivacyOptions();
-                          } catch (_) {
-                            if (context.mounted) {
-                              message(
-                                context,
-                                'Unable to open advertising privacy choices. Please try again.',
-                              );
-                            }
-                          }
-                        },
-                  child: const Text('Advertising privacy choices'),
-                )
-              : const SizedBox.shrink(),
         ),
       ]),
     ],

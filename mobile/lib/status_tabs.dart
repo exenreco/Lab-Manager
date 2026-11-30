@@ -29,6 +29,7 @@ class DeviceStatusTabs extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              const SizedBox(width: 36),
               for (var i = 0; i < 3; i++)
                 Padding(
                   padding: const EdgeInsets.symmetric(
@@ -108,7 +109,7 @@ class _TabBridge extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.clipRect(Offset.zero & size);
-    final center = 32 + position * 64;
+    final center = 68 + position * 64;
     final rect = Rect.fromCenter(
       center: Offset(center, 26),
       width: 48,
@@ -131,27 +132,11 @@ class _TabBridge extends CustomPainter {
 
 /// Shape joins the flat part of the collection card, clear of its round corners.
 Path statusTabBridgePath(Size size, double position) {
-  final center = 32 + position * 64;
-  final inset = (size.width / 2).clamp(0.0, 26.0);
-  double boundedX(double x) => x.clamp(inset, size.width - inset);
+  final center = 68 + position * 64;
   return Path()
     ..moveTo(center - 16, 44)
-    ..cubicTo(
-      boundedX(center - 14),
-      66,
-      boundedX(center - 32),
-      70,
-      boundedX(center - 42),
-      70,
-    )
-    ..lineTo(boundedX(center + 42), 70)
-    ..cubicTo(
-      boundedX(center + 32),
-      70,
-      boundedX(center + 14),
-      66,
-      boundedX(center + 16),
-      44,
-    )
+    ..cubicTo(center - 14, 66, center - 32, 70, center - 42, 70)
+    ..lineTo(center + 42, 70)
+    ..cubicTo(center + 32, 70, center + 14, 66, center + 16, 44)
     ..close();
 }
