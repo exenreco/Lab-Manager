@@ -433,10 +433,17 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
           Row(
             children: [
               if (desktop)
-                DesktopSidebar(
-                  selected: _page,
-                  onSelected: selectPage,
-                  destinationKeys: _tour.navigation,
+                Material(
+                  color: navigation,
+                  child: Padding(
+                    // Android desktop's native back control overlays this corner.
+                    padding: const EdgeInsets.only(top: 48),
+                    child: DesktopSidebar(
+                      selected: _page,
+                      onSelected: selectPage,
+                      destinationKeys: _tour.navigation,
+                    ),
+                  ),
                 ),
               Expanded(
                 child: Scaffold(

@@ -90,7 +90,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                       child: Center(child: AppLogo(size: 34)),
                     ),
                     if (expanded)
-                      const Text('Lab Manager', style: TextStyle(fontSize: 18)),
+                      const Text('Lab Manager', style: TextStyle(fontSize: 18, color: Colors.white)),
                   ],
                 ),
                 const SizedBox(height: 34),
@@ -129,6 +129,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                                   'Settings',
                                 ][i],
                                 style: TextStyle(
+                                  fontSize: 14,
                                   color: widget.selected == i
                                       ? green
                                       : Colors.grey,
