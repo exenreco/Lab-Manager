@@ -22,6 +22,7 @@ mod notification_center;
 mod profile_ui;
 mod server_table;
 mod sidebar;
+mod splash;
 mod terminal_panel;
 mod terminal_search;
 #[cfg(test)]
@@ -106,8 +107,7 @@ struct LabManager {
 }
 
 impl LabManager {
-    fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        design::configure(&cc.egui_ctx);
+    fn new() -> Self {
         let store = std::env::current_exe()
             .map_err(|e| e.to_string())
             .and_then(|exe| ServerStore::for_platform(&exe))
@@ -1637,11 +1637,12 @@ fn main() -> eframe::Result {
                     }
                 })
                 .with_decorations(false)
-                .with_resizable(true)
-                .with_inner_size([1100.0, 760.0])
-                .with_min_inner_size([760.0, 540.0]),
+                .with_transparent(true)
+                .with_resizable(false)
+                .with_inner_size([880.0, 540.0]),
+            centered: true,
             ..Default::default()
         },
-        Box::new(|cc| Ok(Box::new(LabManager::new(cc)))),
+        Box::new(|cc| Ok(Box::new(splash::DesktopApp::new(&cc.egui_ctx)))),
     )
 }
