@@ -18,6 +18,7 @@ import 'terminal_page.dart';
 import 'transfer.dart';
 import 'ui.dart';
 import 'ads.dart';
+import 'fold_posture_blur.dart';
 import 'purchases.dart';
 import 'vault.dart';
 import 'profile_panel.dart';
@@ -95,6 +96,8 @@ class _LabManagerMobileState extends State<LabManagerMobile> {
   Widget build(BuildContext context) => MaterialApp(
     title: 'Lab Manager',
     debugShowCheckedModeBanner: false,
+    builder: (context, child) =>
+        FoldPostureBlur(child: child ?? const SizedBox.shrink()),
     theme: appTheme(),
     scrollBehavior: const MaterialScrollBehavior().copyWith(
       overscroll: false,
@@ -456,6 +459,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
               children: [
                 if (wide)
                   NavigationRail(
+                    useIndicator: false,
                     backgroundColor: navigation,
                     selectedIndex: _page,
                     onDestinationSelected: selectPage,
