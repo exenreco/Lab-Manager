@@ -1279,6 +1279,14 @@ impl LabManager {
                         ui.add_space(12.0);
                         ui.hyperlink_to("Read privacy policy", "https://www.exenreco.com/2026/11/lab-manager-privacy-policy");
                     });
+                    ui.add_space(16.0);
+                    design::settings_card(ui, |ui| {
+                        design::settings_heading(ui, "Terms and conditions", "file-text");
+                        ui.add_space(10.0);
+                        ui.small("Read the Lab Manager terms and conditions for information about using the app.");
+                        ui.add_space(12.0);
+                        ui.hyperlink_to("Read terms and conditions", "https://www.exenreco.com/2026/12/lab-manager-terms-conditions");
+                    });
                     });
                 });
                 let scrollbar = egui::Rect::from_min_max(

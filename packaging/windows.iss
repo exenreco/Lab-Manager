@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "0.1.0-alpha.2"
+  #define AppVersion "0.1.0-alpha.3"
 #endif
 [Setup]
 AppId={{24890BC1-15A7-46AD-9EC2-FD591EF64316}

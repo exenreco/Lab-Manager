@@ -277,6 +277,38 @@ class SettingsPage extends StatelessWidget {
           child: const Text('Read privacy policy'),
         ),
       ]),
+      panel([
+        const Text(
+          'Terms and conditions',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          'Read the Lab Manager terms and conditions for information about using the app.',
+          style: TextStyle(color: Colors.grey, fontSize: 12),
+        ),
+        const SizedBox(height: 12),
+        TextButton(
+          onPressed: () async {
+            try {
+              final opened = await launchUrl(
+                Uri.parse(
+                  'https://www.exenreco.com/2026/12/lab-manager-terms-conditions',
+                ),
+                mode: LaunchMode.externalApplication,
+              );
+              if (!opened && context.mounted) {
+                message(context, 'Unable to open the terms and conditions.');
+              }
+            } catch (_) {
+              if (context.mounted) {
+                message(context, 'Unable to open the terms and conditions.');
+              }
+            }
+          },
+          child: const Text('Read terms and conditions'),
+        ),
+      ]),
     ],
   );
 }
