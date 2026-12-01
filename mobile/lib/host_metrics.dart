@@ -117,10 +117,10 @@ class HostMetricsCollector {
   void cancel() {
     _generation++;
     for (final client in _clients.toList()) {
-      client.close();
+      unawaited(client.close().catchError((Object _) {}));
     }
     for (final socket in _sockets.toList()) {
-      socket.close();
+      socket.destroy();
     }
     _clients.clear();
     _sockets.clear();
@@ -149,7 +149,7 @@ class HostMetricsCollector {
       timeout: const Duration(seconds: 5),
     );
     if (generation != _generation || owner != vault.username) {
-      socket.close();
+      socket.destroy();
       return null;
     }
     _sockets.add(socket);
@@ -200,8 +200,8 @@ class HostMetricsCollector {
           ? parseIdracMetrics(output)
           : parseHostMetrics(output);
     } finally {
-      client?.close();
-      socket.close();
+      if (client != null) unawaited(client.close().catchError((Object _) {}));
+      socket.destroy();
       _clients.remove(client);
       _sockets.remove(socket);
     }
