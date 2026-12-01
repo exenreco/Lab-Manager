@@ -137,20 +137,30 @@ impl DesktopApp {
                     ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
                 }
                 let p = ui.painter();
-                // Only the text plate is tinted; the window and artwork surround
-                // retain alpha, so the desktop remains visible around the sculpture.
+                // A single joined card: only its outer corners are rounded.
+                // The native window remains transparent outside those corners.
                 p.rect_filled(
-                    rect(374.0, 30.0, 488.0, 480.0),
-                    22.0,
+                    rect(0.0, 0.0, 374.0, 540.0),
+                    egui::CornerRadius {
+                        nw: 22,
+                        sw: 22,
+                        ne: 0,
+                        se: 0,
+                    },
+                    Color32::BLACK,
+                );
+                p.rect_filled(
+                    rect(374.0, 0.0, 506.0, 540.0),
+                    egui::CornerRadius {
+                        nw: 0,
+                        sw: 0,
+                        ne: 22,
+                        se: 22,
+                    },
                     Color32::from_gray(223),
                 );
-                p.rect_filled(
-                    rect(18.0, 30.0, 374.0, 480.0),
-                    22.0,
-                    Color32::from_black_alpha(218),
-                );
                 if let Some(texture) = &self.artwork {
-                    let art = rect(392.0, 42.0, 450.0, 456.0);
+                    let art = rect(392.0, 24.0, 470.0, 492.0);
                     let size = texture.size_vec2();
                     let factor = (art.width() / size.x).min(art.height() / size.y);
                     p.image(
@@ -160,7 +170,7 @@ impl DesktopApp {
                         Color32::WHITE,
                     );
                 }
-                lab_manager::svg_icons::paint(p, rect(52.0, 92.0, 44.0, 44.0), "app-logo", None);
+                lab_manager::svg_icons::paint(p, rect(36.0, 54.0, 44.0, 44.0), "app-logo", None);
                 let text = |x, y, label: &str, size, color| {
                     p.text(
                         point(x, y),
@@ -170,30 +180,30 @@ impl DesktopApp {
                         color,
                     );
                 };
-                text(110.0, 98.0, "Lab Manager", 31.0, Color32::WHITE);
+                text(94.0, 60.0, "Lab Manager", 30.0, Color32::WHITE);
                 text(
-                    54.0,
+                    36.0,
                     250.0,
                     "Your lab. Connected.",
                     17.0,
                     Color32::from_gray(218),
                 );
                 text(
-                    54.0,
+                    36.0,
                     279.0,
                     "Devices, monitoring, and a little peace of mind.",
                     12.0,
                     Color32::from_gray(155),
                 );
                 text(
-                    54.0,
-                    350.0,
+                    36.0,
+                    464.0,
                     self.error.as_deref().unwrap_or(self.label),
                     12.0,
                     Color32::from_gray(205),
                 );
                 let progress = progress(self.completed);
-                let track = rect(54.0, 385.0, 292.0, 5.0);
+                let track = rect(36.0, 498.0, 302.0, 6.0);
                 p.rect_filled(track, 3.0, Color32::from_gray(54));
                 if progress > 0.0 {
                     p.rect_filled(
@@ -206,20 +216,20 @@ impl DesktopApp {
                     );
                 }
                 text(
-                    54.0,
-                    405.0,
+                    36.0,
+                    516.0,
                     &format!("{}%", (progress * 100.0).round() as u32),
                     11.0,
                     GREEN,
                 );
                 text(
-                    54.0,
-                    462.0,
+                    36.0,
+                    422.0,
                     concat!("VERSION ", env!("CARGO_PKG_VERSION"), "  ·  APACHE 2.0"),
                     10.0,
                     Color32::from_gray(130),
                 );
-                let close = rect(344.0, 48.0, 28.0, 28.0);
+                let close = rect(336.0, 12.0, 28.0, 28.0);
                 let response = ui
                     .interact(close, ui.id().with("splash-close"), egui::Sense::click())
                     .on_hover_text("Close Lab Manager");
@@ -240,7 +250,7 @@ impl DesktopApp {
                     && self.ready.is_some()
                     && ui
                         .put(
-                            rect(165.0, 399.0, 182.0, 30.0),
+                            rect(156.0, 366.0, 182.0, 30.0),
                             egui::Button::new("Open workspace"),
                         )
                         .clicked()
