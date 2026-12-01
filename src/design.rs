@@ -203,6 +203,7 @@ fn paint_nav_icon(ui: &egui::Ui, c: egui::Pos2, kind: usize, active: bool) {
         1 => "server",
         2 => "plus",
         3..=5 => "terminal",
+        6 => "settings",
         7 => "activity",
         _ => "hard-drive",
     };
