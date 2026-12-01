@@ -4,9 +4,7 @@
 
 The layout follows the supplied [splash reference](https://trufcreative.com/wp-content/uploads/2024/10/truf-adobe-illustrator-splash-screen-mob-thm.jpg): inline logo and title with startup information on a solid black left column, artwork on a gray right column. Both columns join at a straight seam and share rounded outer corners. The native window clears to transparent outside those corners. The real startup progress bar sits at the bottom of the left column. The generated artwork retains its alpha channel.
 
-Progress reports completed artwork decoding, local account initialization, workspace restoration, and UI readiness. Startup runs on a worker thread. Fast starts retain the completed splash briefly for readability; time never increments the progress value. Startup failures stop progress and show an error. Closing the splash exits the application. The artwork texture is released on entering the workspace.
-
-Run `lab-manager --splash-preview` to inspect the completed splash. This performs normal initialization, then waits for **Open workspace** instead of automatically transitioning.
+Progress reports completed artwork decoding, local account initialization, workspace restoration, and UI readiness. Startup runs on a worker thread. The completed splash automatically opens the Devices workspace; time never increments the progress value. Startup failures stop progress and show an error. The artwork texture is released on entering the workspace.
 
 Generation prompt:
 

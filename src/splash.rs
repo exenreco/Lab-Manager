@@ -1,10 +1,7 @@
 //! A transparent launch window; progress advances only after real startup work.
 use crate::{LabManager, design};
 use eframe::egui::{self, Color32, FontId, Pos2, Rect, Vec2};
-use std::{
-    sync::mpsc,
-    time::{Duration, Instant},
-};
+use std::{sync::mpsc, time::Duration};
 
 const GREEN: Color32 = Color32::from_rgb(73, 185, 128);
 const STEPS: usize = 4;
@@ -24,8 +21,7 @@ pub struct DesktopApp {
     ready: Option<Box<LabManager>>,
     app: Option<Box<LabManager>>,
     error: Option<String>,
-    started: Instant,
-    preview: bool,
+    center_pending: Option<Vec2>,
 }
 
 impl DesktopApp {
@@ -76,8 +72,7 @@ impl DesktopApp {
             ready: None,
             app: None,
             error: None,
-            started: Instant::now(),
-            preview: std::env::args().any(|arg| arg == "--splash-preview"),
+            center_pending: Some(Vec2::new(880.0, 540.0)),
         }
     }
 
@@ -87,12 +82,7 @@ impl DesktopApp {
         ctx.send_viewport_cmd(egui::ViewportCommand::Resizable(true));
         ctx.send_viewport_cmd(egui::ViewportCommand::MinInnerSize(Vec2::new(760.0, 540.0)));
         ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(Vec2::new(1100.0, 760.0)));
-        // Preserve the splash's center as the full workspace opens.
-        if let Some(rect) = ctx.input(|i| i.viewport().outer_rect) {
-            ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(
-                rect.center() - Vec2::new(550.0, 380.0),
-            ));
-        }
+        self.center_pending = Some(Vec2::new(1100.0, 760.0));
         ctx.request_repaint();
     }
 
@@ -184,14 +174,14 @@ impl DesktopApp {
                 text(
                     36.0,
                     250.0,
-                    "Your lab. Connected.",
-                    17.0,
+                    "Copyright © 2026 Exenreco Bell",
+                    14.0,
                     Color32::from_gray(218),
                 );
                 text(
                     36.0,
                     279.0,
-                    "Devices, monitoring, and a little peace of mind.",
+                    "Licensed under the Apache License, Version 2.0.",
                     12.0,
                     Color32::from_gray(155),
                 );
@@ -229,34 +219,6 @@ impl DesktopApp {
                     10.0,
                     Color32::from_gray(130),
                 );
-                let close = rect(336.0, 12.0, 28.0, 28.0);
-                let response = ui
-                    .interact(close, ui.id().with("splash-close"), egui::Sense::click())
-                    .on_hover_text("Close Lab Manager");
-                lab_manager::svg_icons::paint(
-                    ui.painter(),
-                    close.shrink(7.0 * scale),
-                    "x",
-                    Some(if response.hovered() {
-                        Color32::LIGHT_RED
-                    } else {
-                        Color32::from_gray(150)
-                    }),
-                );
-                if response.clicked() {
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                }
-                if self.preview
-                    && self.ready.is_some()
-                    && ui
-                        .put(
-                            rect(156.0, 366.0, 182.0, 30.0),
-                            egui::Button::new("Open workspace"),
-                        )
-                        .clicked()
-                {
-                    self.enter_workspace(ctx);
-                }
             });
     }
 }
@@ -272,21 +234,27 @@ impl eframe::App for DesktopApp {
             .map_or([0.0; 4], |app| app.clear_color(visuals))
     }
     fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        if let Some(size) = self.center_pending {
+            let sized = ctx.input(|i| {
+                i.viewport()
+                    .inner_rect
+                    .is_some_and(|rect| (rect.size() - size).length() < 2.0)
+            });
+            if sized && let Some(command) = egui::ViewportCommand::center_on_screen(ctx) {
+                ctx.send_viewport_cmd(command);
+                self.center_pending = None;
+            }
+        }
         if let Some(app) = self.app.as_mut() {
             app.update(ctx, frame);
             return;
         }
         self.poll_startup(ctx);
         self.splash(ctx);
-        // A short minimum display keeps fast starts readable. The completed
-        // bar stays at 100%; elapsed time never advances startup progress.
-        if self.ready.is_some()
-            && !self.preview
-            && self.started.elapsed() >= Duration::from_millis(1200)
-        {
+        if self.ready.is_some() {
             self.enter_workspace(ctx);
         }
-        if self.error.is_none() && (!self.preview || self.ready.is_none()) {
+        if self.error.is_none() {
             ctx.request_repaint_after(Duration::from_millis(16));
         }
     }
@@ -306,8 +274,7 @@ mod tests {
             ready: None,
             app: None,
             error: None,
-            started: Instant::now() - Duration::from_secs(60),
-            preview: false,
+            center_pending: None,
         };
         let ctx = egui::Context::default();
         splash.poll_startup(&ctx);

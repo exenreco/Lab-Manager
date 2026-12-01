@@ -1,4 +1,9 @@
-First Windows x64 prerelease of Lab Manager.
+Lab Manager 0.1.0 Alpha 2 prerelease.
+
+- Desktop splash automatically opens Devices after initialization, displays copyright information, and centers both windows.
+- Android detects ChromeOS/Desktop Android and uses desktop navigation, responsive tables and right-side editors while retaining ads and Remove Ads.
+- Corrected ChromeOS sidebar labels, native back-button overlap and registration mouse-wheel scrolling.
+- Android preview APK and Play preview bundle are included; mobile remains version 0.1.0.
 
 Includes device inventory and organization, network discovery, availability and SSH monitoring, iDRAC hardware monitoring, embedded SSH and local terminals, encrypted local accounts, backup/restore and mobile transfer codes.
 
@@ -15,4 +20,4 @@ This prerelease is Authenticode-signed using a **self-signed** Lab Manager prere
 Settings → Updates checks this repository’s GitHub releases. Alpha builds include newer prereleases; stable builds skip prereleases. Automatic updates are opt-in, check at launch and every six hours, and download verified installers. Installation requires confirmation and closes the app. Keep backups and finish terminal work before installing.
 
 ### License and known limits
-Apache License 2.0; third-party notices are included. This is an experimental prerelease: back up settings and review administrative commands. iDRAC firmware updates require a package-specific command. The planned mobile scanner app is not included.
+Apache License 2.0; third-party notices are included. This is an experimental prerelease: back up settings and review administrative commands. iDRAC firmware updates require a package-specific command. The Android preview is included. iOS, Linux and macOS binaries are not included in this release.

@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import urllib.request
 
-VERSION = 'v0.1.0-alpha.1'
+VERSION = 'v0.1.0-alpha.2'
 API = 'https://api.github.com/repos/exenreco/Lab-Manager'
 
 def credentials():
@@ -34,8 +34,10 @@ if __name__ == '__main__':
         'body': Path('packaging/RELEASE_NOTES.md').read_text(encoding='utf-8'),
     })
     upload = release['upload_url'].split('{')[0]
-    for path in sorted(Path('dist').iterdir()):
-        if path.is_file():
+    assets = list(Path('dist').iterdir())
+    assets += list(Path('dist/mobile/Lab-Manager-Android').glob('*'))
+    for path in sorted(assets):
+        if path.is_file() and ('alpha.2' in path.name or path.suffix in ['.apk', '.aab'] or path.name == 'SHA256SUMS-android.txt' or path.name in ['SHA256SUMS.txt', 'Lab-Manager-Prerelease.cer', 'THIRD-PARTY-NOTICES.txt']):
             asset = request(upload + '?name=' + path.name, path.read_bytes(), 'application/octet-stream')
             print('Uploaded', asset['name'])
     published = request(API + '/releases/' + str(release['id']), {'draft': False}, method='PATCH')

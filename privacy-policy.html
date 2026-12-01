@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="How Lab Manager handles local accounts, server information, connections, permissions, and backups on desktop and mobile.">
+  <meta name="color-scheme" content="dark light">
+  <title>Privacy Policy | Lab Manager</title>
+  <style>
+    :root { color-scheme: dark; --bg: #171b1a; --surface: #222825; --text: #eef2ef; --muted: #bcc8c0; --accent: #9be3b5; --border: #3d4c43; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.75 system-ui, sans-serif; }
+    main { max-width: 820px; margin: auto; padding: 64px 24px; }
+    header { padding-bottom: 24px; border-bottom: 1px solid var(--border); }
+    .brand { color: var(--accent); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    h1 { margin: 12px 0; font-size: clamp(2.2rem, 7vw, 3.5rem); line-height: 1.15; }
+    h2 { margin: 36px 0 12px; font-size: 1.35rem; line-height: 1.4; }
+    p, ul { margin: 12px 0; }
+    li { margin: 8px 0; }
+    a { color: var(--accent); text-underline-offset: 4px; overflow-wrap: anywhere; }
+    a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .date, footer { color: var(--muted); }
+    .summary { margin: 28px 0; padding: 20px 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+    .summary p { margin: 0; }
+    nav ul { padding-left: 24px; }
+    footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); font-size: .9rem; }
+    @media (prefers-color-scheme: light) {
+      :root { color-scheme: light; --bg: #f7faf8; --surface: #eaf3ed; --text: #18271e; --muted: #4e6255; --accent: #176437; --border: #bfcec3; }
+    }
+    @media (max-width: 480px) { main { padding: 36px 20px; } .summary { padding: 18px; } }
+    @media print { :root { --bg: #fff; --surface: #fff; --text: #000; --muted: #333; --accent: #000; --border: #aaa; } main { max-width: none; padding: 0; } nav { display: none; } h2 { break-after: avoid; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">Lab Manager</div>
+      <h1>Privacy Policy</h1>
+      <p class="date">Last updated: <time datetime="2026-11-30">November 30, 2026</time></p>
+      <p>This policy describes how Lab Manager, developed by Exenreco Bell, handles information in its desktop application and Android and iOS companion apps.</p>
+    </header>
+
+    <aside class="summary" aria-label="Privacy overview">
+      <p><strong>Your workspace stays on your device.</strong> Lab Manager uses local accounts and local storage. It does not operate a cloud account or inventory-sync service, sell your information, or include advertising, usage analytics, or automatic crash-reporting services. Network features connect to the servers and services described below.</p>
+    </aside>
+
+    <nav aria-label="Policy contents">
+      <ul>
+        <li><a href="#information">Information the app handles</a></li>
+        <li><a href="#connections">Network connections and sharing</a></li>
+        <li><a href="#permissions">Device permissions</a></li>
+        <li><a href="#storage">Storage and security</a></li>
+        <li><a href="#choices">Retention, deletion, and your choices</a></li>
+        <li><a href="#contact">Changes and contact</a></li>
+      </ul>
+    </nav>
+
+    <section aria-labelledby="information">
+      <h2 id="information">1. Information the app handles</h2>
+      <p>Depending on the platform and features you use, Lab Manager processes:</p>
+      <ul>
+        <li><strong>Local account information:</strong> your chosen username, profile preferences, password and recovery-answer verifiers, and optional sign-in settings. These accounts are created on your device rather than registered with the developer.</li>
+        <li><strong>Device inventory:</strong> server names, IP addresses, ports, SSH usernames, operating-system selections, groups, tags, notes, links, icons, and other connection settings you save or import.</li>
+        <li><strong>Connection credentials:</strong> passwords or private keys you provide for supported server connections. Where credential saving is supported and selected, credentials are protected using the platform's local security facilities.</li>
+        <li><strong>Monitoring and activity information:</strong> reachability results, check times, resource or hardware readings returned by configured hosts, notification records, and supported command-history or maintenance records.</li>
+        <li><strong>Terminal and import content:</strong> commands, terminal output, selected backup files, and decoded transfer QR data needed to carry out your actions.</li>
+      </ul>
+      <p>The app uses this information to authenticate you locally, display and manage your inventory, connect to hosts, run commands you initiate, monitor configured services, and provide imports, exports, and settings.</p>
+    </section>
+
+    <section aria-labelledby="connections">
+      <h2 id="connections">2. Network connections and sharing</h2>
+      <p><strong>Your servers and network.</strong> SSH sessions, monitoring, supported hardware-management features, and browser links contact the addresses you configure. Network discovery probes addresses on the subnet you select. Destination hosts and network operators may receive your source IP address, authentication details appropriate to the connection, commands, requests, and related connection metadata, and may keep their own logs.</p>
+      <p><strong>Desktop updates.</strong> Checking for updates contacts GitHub for release information; downloading an update contacts GitHub's download infrastructure. Automatic updates are off by default. When enabled, the desktop app checks at launch and periodically while open. These requests expose ordinary network information, such as your IP address and request headers, to the service. Your saved inventory and local account records are not included in update requests.</p>
+      <p><strong>Backups and QR transfers.</strong> Exports and transfer QR codes can contain readable inventory, private addresses, notes, and other workspace details. Account passwords and SSH credentials are excluded from the supported inventory transfers. Anyone who obtains a backup or captures its QR codes may read the included information. Imports are snapshots; they do not establish continuous cloud synchronization.</p>
+      <p><strong>External services and support.</strong> Opening a saved web link, the project repository, or a policy link uses your browser and the destination's own privacy practices. If you submit an issue or contact the developer, the information you choose to provide is used to respond and investigate. Public GitHub issues are visible to others; do not post credentials or private inventory.</p>
+      <p>Lab Manager does not automatically send your account records, inventory, terminal sessions, or monitoring history to the developer. Operating-system diagnostics, device backups, browser activity, and third-party services are governed by their respective settings and policies.</p>
+    </section>
+
+    <section aria-labelledby="permissions">
+      <h2 id="permissions">3. Device permissions</h2>
+      <ul>
+        <li><strong>Camera:</strong> the mobile companion uses camera access to scan desktop transfer QR codes. QR decoding happens on the device; the feature does not upload camera images to the developer. You can instead paste transfer codes or import a backup file.</li>
+        <li><strong>Biometrics:</strong> optional fingerprint or Face ID sign-in uses the operating system's authentication prompt. Lab Manager receives an authentication result and does not receive or store your fingerprint, facial images, or biometric templates.</li>
+        <li><strong>Network access:</strong> enables server connections, monitoring, discovery, and supported update checks. Your operating system may also request local-network permission.</li>
+        <li><strong>Files and notifications:</strong> supported features use files you select for imports or exports and may display monitoring or reminder notifications, subject to your platform and settings.</li>
+      </ul>
+      <p>You can manage permissions in your device settings. Denying a permission may prevent the corresponding feature from working.</p>
+    </section>
+
+    <section aria-labelledby="storage">
+      <h2 id="storage">4. Storage and security</h2>
+      <p>Lab Manager stores its workspace on your device. Desktop account records use Windows Data Protection on Windows, or encrypted storage backed by the platform credential vault on Linux and macOS. Mobile account and inventory vaults use encryption with a key held in Android secure storage or iOS Keychain. Password and recovery-answer verifiers are salted and hashed.</p>
+      <p><strong>Desktop inventory, some supporting records, exported JSON backups, and transfer QR codes are readable and are not all protected by the account encryption.</strong> The local sign-in screen does not prevent an administrator or another process with sufficient device access from reading accessible files. Protect your operating-system account, device, backups, and server credentials.</p>
+      <p>Connections use the protocols you configure. SSH protects its transport; HTTP browser links and other unencrypted protocols do not provide the same protection. Review host fingerprints and use secure connection options where supported. No storage or transmission method guarantees absolute security.</p>
+    </section>
+
+    <section aria-labelledby="choices">
+      <h2 id="choices">5. Retention, deletion, and your choices</h2>
+      <p>Saved information remains on your device until you change or remove it, clear applicable app data, or a feature's history limit replaces older records. Desktop endpoint monitoring retains up to 1,440 recent checks per endpoint. Other histories and backups may have different limits or remain until removed.</p>
+      <p>You can edit or remove inventory entries, remove saved credentials where offered, clear supported histories, disable automatic sign-in or biometrics, pause monitoring, and control desktop update checks. Signing out ends the local app session but does not erase saved workspace files.</p>
+      <p>To remove all locally stored information, close the app and remove its application data using your operating system's controls, including portable data folders where applicable. Desktop uninstallers may preserve data. Remove exported backups, recovery copies, screenshots, and transfer codes separately, and review any retained operating-system credential-store entries. Clearing data or losing vault keys may make encrypted records unrecoverable.</p>
+      <p>The developer has no central copy of your local workspace to retrieve or erase. Deleting local data does not erase logs held by your servers, copies you shared, public issue posts, or information retained by other services.</p>
+    </section>
+
+    <section aria-labelledby="children">
+      <h2 id="children">6. Children's privacy</h2>
+      <p>Lab Manager is a server-administration tool intended for people managing their own or authorized systems. It is not directed to children under 13, and the developer does not knowingly solicit personal information from children through the app. If you believe a child has provided personal information directly to the developer, please use the contact route below.</p>
+    </section>
+
+    <section aria-labelledby="contact">
+      <h2 id="contact">7. Changes and contact</h2>
+      <p>This policy may be updated as Lab Manager changes. The date above identifies the latest revision. Review this page when updating the app.</p>
+      <p>For privacy questions or concerns, contact Exenreco Bell through the <a href="https://github.com/exenreco/Lab-Manager">Lab Manager project repository</a>. For an initial public inquiry, describe the concern without including personal information, credentials, or sensitive server details, and request a private follow-up method if needed.</p>
+    </section>
+
+    <footer>This policy covers the Lab Manager applications. The website hosting this page may have separate privacy practices for hosting logs, cookies, or other website features.</footer>
+  </main>
+</body>
+</html>
