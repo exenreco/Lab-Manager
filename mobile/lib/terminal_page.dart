@@ -241,10 +241,12 @@ class TerminalHub extends ChangeNotifier {
 class CredentialsPanel extends StatefulWidget {
   final LocalVault vault;
   final Device device;
+  final bool monitoringSettings;
   const CredentialsPanel({
     super.key,
     required this.vault,
     required this.device,
+    this.monitoringSettings = false,
   });
   @override
   State<CredentialsPanel> createState() => _CredentialsPanelState();
@@ -253,12 +255,19 @@ class CredentialsPanel extends StatefulWidget {
 class _CredentialsPanelState extends State<CredentialsPanel> {
   final _password = TextEditingController(),
       _key = TextEditingController(),
-      _passphrase = TextEditingController();
+      _passphrase = TextEditingController(),
+      _username = TextEditingController(),
+      _port = TextEditingController();
   bool _useKey = false, _remember = false, _busy = false;
+  bool _collect = false;
   String? _error;
   @override
   void initState() {
     super.initState();
+    _username.text = widget.device.username;
+    _port.text = '${widget.device.sshPort}';
+    _collect = widget.device.data['collect_host_metrics'] == true;
+    if (widget.monitoringSettings) _remember = true;
     final saved = widget.vault.credential(widget.device.key);
     if (saved != null) {
       _useKey = (saved['key'] ?? '') != '';
@@ -274,18 +283,23 @@ class _CredentialsPanelState extends State<CredentialsPanel> {
     _password.dispose();
     _key.dispose();
     _passphrase.dispose();
+    _username.dispose();
+    _port.dispose();
     super.dispose();
   }
 
   Future<void> _connect() async {
     setState(() => _busy = true);
     try {
-      if (_useKey) {
+      if (_useKey &&
+          (_key.text.isNotEmpty || !widget.monitoringSettings || _collect)) {
         SSHKeyPair.fromPem(
           _key.text,
           _passphrase.text.isEmpty ? null : _passphrase.text,
         );
-      } else if (_password.text.isEmpty) {
+      } else if (!_useKey &&
+          _password.text.isEmpty &&
+          (!widget.monitoringSettings || _collect)) {
         throw const FormatException('Enter your SSH password.');
       }
       final value = <String, dynamic>{
@@ -293,10 +307,25 @@ class _CredentialsPanelState extends State<CredentialsPanel> {
         'key': _useKey ? _key.text : '',
         'passphrase': _useKey ? _passphrase.text : '',
       };
-      await widget.vault.saveCredential(
-        widget.device.key,
-        _remember ? value : null,
-      );
+      final hasCredential = _useKey
+          ? _key.text.isNotEmpty
+          : _password.text.isNotEmpty;
+      if (widget.monitoringSettings) {
+        final device = widget.device.copy({
+          'username': _username.text.trim(),
+          'ssh_port': int.tryParse(_port.text) ?? 0,
+          'collect_host_metrics': _collect,
+        });
+        await widget.vault.saveSshSettings(
+          device,
+          _remember && hasCredential ? value : null,
+        );
+      } else {
+        await widget.vault.saveCredential(
+          widget.device.key,
+          _remember ? value : null,
+        );
+      }
       if (mounted) Navigator.pop(context, value);
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
@@ -320,7 +349,9 @@ class _CredentialsPanelState extends State<CredentialsPanel> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.device.name,
+                    widget.monitoringSettings
+                        ? 'SSH settings'
+                        : widget.device.name,
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   Text(
@@ -338,6 +369,33 @@ class _CredentialsPanelState extends State<CredentialsPanel> {
           ],
         ),
         const SizedBox(height: 20),
+        if (widget.monitoringSettings) ...[
+          TextField(
+            controller: _username,
+            autocorrect: false,
+            decoration: const InputDecoration(labelText: 'SSH username'),
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _port,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'SSH port'),
+          ),
+          const SizedBox(height: 14),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Collect host metrics over SSH'),
+            subtitle: const Text(
+              'Read-only checks while the app is open. Verify this device in SSH shell first.',
+            ),
+            value: _collect,
+            onChanged: (value) => setState(() {
+              _collect = value;
+              if (value) _remember = true;
+            }),
+          ),
+          const SizedBox(height: 14),
+        ],
         SegmentedButton<bool>(
           segments: const [
             ButtonSegment(value: false, label: Text('Password')),
@@ -378,7 +436,10 @@ class _CredentialsPanelState extends State<CredentialsPanel> {
           title: const Text('Remember securely on this device'),
           subtitle: const Text('Saved only in this account’s encrypted vault.'),
           value: _remember,
-          onChanged: (v) => setState(() => _remember = v ?? false),
+          onChanged: (v) => setState(() {
+            _remember = v ?? false;
+            if (!_remember) _collect = false;
+          }),
         ),
         if (_error != null)
           Text(
@@ -387,7 +448,13 @@ class _CredentialsPanelState extends State<CredentialsPanel> {
           ),
         FilledButton(
           onPressed: _busy ? null : _connect,
-          child: Text(_busy ? 'Saving…' : 'Connect'),
+          child: Text(
+            _busy
+                ? 'Saving…'
+                : widget.monitoringSettings
+                ? 'Save SSH settings'
+                : 'Connect',
+          ),
         ),
       ],
     ),

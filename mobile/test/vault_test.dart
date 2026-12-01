@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:lab_manager_mobile/device.dart';
 import 'package:lab_manager_mobile/biometrics.dart';
 import 'package:lab_manager_mobile/vault.dart';
+import 'package:lab_manager_mobile/host_metrics.dart';
 
 class FakeBiometrics implements BiometricGate {
   bool supported = true, accepted = true;
@@ -123,6 +124,39 @@ void main() {
           false,
         );
         expect(String.fromCharCodes(bytes).contains('192.0.2.9'), false);
+        final replacement = device.copy({
+          'username': 'operator',
+          'ssh_port': 2222,
+          'collect_host_metrics': true,
+        });
+        await vault.saveSshSettings(replacement, {
+          'password': 'new disposable monitoring password',
+        });
+        expect(vault.credential(device.key), isNull);
+        expect(
+          vault.credential(replacement.key)!['password'],
+          'new disposable monitoring password',
+        );
+        expect(vault.devices.single.username, 'operator');
+        expect(vault.devices.single.data['collect_host_metrics'], true);
+        final collector = HostMetricsCollector(vault);
+        await expectLater(collector.collect(replacement), throwsStateError);
+        await expectLater(
+          vault.saveSshSettings(Device.create('192.0.2.10'), {
+            'password': 'should not be saved',
+          }),
+          throwsStateError,
+        );
+        expect(
+          vault.credential(replacement.key)!['password'],
+          'new disposable monitoring password',
+        );
+        final saved = await File('${root.path}/mobile-vault.enc').readAsBytes();
+        expect(
+          String.fromCharCodes(saved)
+              .contains('new disposable monitoring password'),
+          false,
+        );
         await vault.signOut();
         await vault.register(
           'bob',
@@ -133,6 +167,7 @@ void main() {
           0,
         );
         expect(vault.devices, isEmpty);
+        expect(vault.credential(replacement.key), isNull);
         expect(vault.trusted('192.0.2.9:22'), isNull);
         await vault.signOut();
         await vault.signIn('alice', 'alice correct password', false);

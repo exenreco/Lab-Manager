@@ -256,7 +256,7 @@ impl UpdatePanel {
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui, root: &Path) {
-        ui.strong("Updates");
+        crate::design::settings_heading(ui, "Updates", "refresh-cw");
         ui.label(format!(
             "Lab Manager {CURRENT} · {} {}",
             std::env::consts::OS,

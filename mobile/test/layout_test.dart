@@ -212,6 +212,21 @@ void main() {
         isTrue,
       );
       expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.byTooltip('SSH settings'));
+      await tester.tap(find.byTooltip('SSH settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('SSH username'), findsOneWidget);
+      expect(find.text('SSH port'), findsOneWidget);
+      expect(find.text('Collect host metrics over SSH'), findsOneWidget);
+      expect(find.text('Device name'), findsNothing);
+      await tester.ensureVisible(find.text('SSH key'));
+      await tester.tap(find.text('SSH key'));
+      await tester.pumpAndSettle();
+      expect(find.text('Private SSH key'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.byTooltip('Close'));
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
       await tester.pumpWidget(const SizedBox());
       health.dispose();
       vault.dispose();

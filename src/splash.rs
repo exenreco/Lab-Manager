@@ -140,12 +140,17 @@ impl DesktopApp {
                 // Only the text plate is tinted; the window and artwork surround
                 // retain alpha, so the desktop remains visible around the sculpture.
                 p.rect_filled(
+                    rect(374.0, 30.0, 488.0, 480.0),
+                    22.0,
+                    Color32::from_gray(223),
+                );
+                p.rect_filled(
                     rect(18.0, 30.0, 374.0, 480.0),
                     22.0,
                     Color32::from_black_alpha(218),
                 );
                 if let Some(texture) = &self.artwork {
-                    let art = rect(382.0, 10.0, 480.0, 520.0);
+                    let art = rect(392.0, 42.0, 450.0, 456.0);
                     let size = texture.size_vec2();
                     let factor = (art.width() / size.x).min(art.height() / size.y);
                     p.image(
@@ -155,7 +160,7 @@ impl DesktopApp {
                         Color32::WHITE,
                     );
                 }
-                lab_manager::svg_icons::paint(p, rect(52.0, 65.0, 38.0, 38.0), "app-logo", None);
+                lab_manager::svg_icons::paint(p, rect(52.0, 92.0, 44.0, 44.0), "app-logo", None);
                 let text = |x, y, label: &str, size, color| {
                     p.text(
                         point(x, y),
@@ -165,8 +170,7 @@ impl DesktopApp {
                         color,
                     );
                 };
-                text(52.0, 127.0, "Lab", 46.0, GREEN);
-                text(52.0, 175.0, "Manager", 46.0, Color32::WHITE);
+                text(110.0, 98.0, "Lab Manager", 31.0, Color32::WHITE);
                 text(
                     54.0,
                     250.0,

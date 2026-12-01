@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import 'device.dart';
+import 'host_metrics.dart';
 
 Future<bool> reachable(String ip, int port) async {
   try {
@@ -23,18 +24,36 @@ class HealthSample {
   final bool web, ssh;
   final int latency;
   final DateTime checked;
+  final HostMetrics? metrics;
+  final String? metricError;
   bool get online => web || ssh;
-  HealthSample(this.web, this.ssh, this.latency) : checked = DateTime.now();
+  HealthSample(
+    this.web,
+    this.ssh,
+    this.latency, {
+    this.metrics,
+    this.metricError,
+    DateTime? checked,
+  }) : checked = checked ?? DateTime.now();
 }
 
 class HealthMonitor extends ChangeNotifier {
   final List<Device> Function() devices;
+  final Future<HostMetrics?> Function(Device)? collect;
+  final VoidCallback? cancelCollectors;
+  final Future<bool> Function(String, int) probe;
   final latest = <String, HealthSample>{},
       history = <String, List<HealthSample>>{};
   Timer? _timer;
   bool paused = false, busy = false, _disposed = false;
   int _generation = 0;
-  HealthMonitor(this.devices);
+  bool _refreshAgain = false;
+  HealthMonitor(
+    this.devices, {
+    this.collect,
+    this.cancelCollectors,
+    this.probe = reachable,
+  });
   void start() {
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 30), (_) => refresh());
@@ -44,12 +63,24 @@ class HealthMonitor extends ChangeNotifier {
   void setPaused(bool value) {
     paused = value;
     _generation++;
+    if (value) cancelCollectors?.call();
     if (!value) unawaited(refresh());
     if (!_disposed) notifyListeners();
   }
 
+  void resetDevice(String ip) {
+    _generation++;
+    cancelCollectors?.call();
+    latest.remove(ip);
+    history.remove(ip);
+  }
+
   Future<void> refresh() async {
-    if (busy || paused || _disposed) return;
+    if (paused || _disposed) return;
+    if (busy) {
+      _refreshAgain = true;
+      return;
+    }
     busy = true;
     notifyListeners();
     final generation = _generation;
@@ -61,14 +92,32 @@ class HealthMonitor extends ChangeNotifier {
           snapshot.skip(start).take(4).map((device) async {
             final watch = Stopwatch()..start();
             final status = await Future.wait([
-              reachable(device.ip, device.webPort),
-              reachable(device.ip, device.sshPort),
+              probe(device.ip, device.webPort),
+              probe(device.ip, device.sshPort),
             ]);
             if (paused || _disposed || generation != _generation) return;
+            final latency = watch.elapsedMilliseconds;
+            HostMetrics? metrics;
+            String? metricError;
+            if (status[1] && collect != null) {
+              try {
+                metrics = await collect!(device);
+              } catch (error) {
+                metricError = error.toString();
+              }
+            }
+            if (paused || _disposed || generation != _generation) return;
+            if (!devices().any(
+              (current) => current.ip == device.ip && current.key == device.key,
+            )) {
+              return;
+            }
             final sample = HealthSample(
               status[0],
               status[1],
-              watch.elapsedMilliseconds,
+              latency,
+              metrics: metrics,
+              metricError: metricError,
             );
             latest[device.ip] = sample;
             final samples = history.putIfAbsent(device.ip, () => [])
@@ -85,6 +134,10 @@ class HealthMonitor extends ChangeNotifier {
     } finally {
       busy = false;
       if (!_disposed) notifyListeners();
+      if (_refreshAgain) {
+        _refreshAgain = false;
+        unawaited(refresh());
+      }
     }
   }
 
@@ -92,6 +145,7 @@ class HealthMonitor extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _generation++;
+    cancelCollectors?.call();
     _timer?.cancel();
     super.dispose();
   }

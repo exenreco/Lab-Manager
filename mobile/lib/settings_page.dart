@@ -229,7 +229,7 @@ class SettingsPage extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         const Text(
-          'Apache License 2.0. This alpha supports devices, foreground reachability checks, QR transfer and SSH. Mobile system shells, unattended host collectors and desktop command history are not included.',
+          'Apache License 2.0. This alpha supports devices, foreground reachability and SSH metrics, QR transfer and SSH. Mobile system shells, unattended host collectors and desktop command history are not included.',
           style: TextStyle(color: Colors.grey, fontSize: 12),
         ),
         const SizedBox(height: 12),

@@ -157,7 +157,7 @@ impl BackupUi {
                 Err(error) => self.error = error,
             }
         }
-        ui.label(egui::RichText::new("Backup & restore").size(18.0).strong());
+        crate::design::settings_heading(ui, "Backup & restore", "database");
         ui.small("Includes devices, groups, notes, reminders, imported icons and monitoring settings. Login credentials, SSH passwords, profile photos, command history and monitoring history are excluded. Backups are readable JSON; keep them private.");
         ui.add_enabled_ui(self.pending.is_none(), |ui| {
             ui.horizontal_wrapped(|ui| {
@@ -246,7 +246,7 @@ impl BackupUi {
 
 fn mobile_description(ui: &mut egui::Ui) {
     ui.add_space(16.0);
-    ui.strong("Transfer to mobile");
+    crate::design::settings_heading(ui, "Transfer to mobile", "radar");
     ui.small("Scan with the planned Lab Manager mobile app.");
     ui.add_space(6.0);
     ui.small("Contains your devices, notes, monitoring settings and avatar choice. Excludes passwords, private keys, key file paths and photos. Anyone who scans it can read this data.");

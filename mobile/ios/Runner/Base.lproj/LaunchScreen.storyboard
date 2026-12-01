@@ -22,11 +22,23 @@
                                     <constraint firstAttribute="height" constant="160" id="splash-height"/>
                                 </constraints>
                             </imageView>
+                        <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="Lab Manager" textAlignment="center" translatesAutoresizingMaskIntoConstraints="NO" id="splash-name">
+                                <fontDescription key="fontDescription" type="system" pointSize="22"/>
+                                <color key="textColor" white="0.93" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                            </label>
+                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="Version 0.1.0" textAlignment="center" translatesAutoresizingMaskIntoConstraints="NO" id="splash-version">
+                                <fontDescription key="fontDescription" type="system" pointSize="13"/>
+                                <color key="textColor" white="0.6" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                            </label>
                         </subviews>
                         <color key="backgroundColor" red="0.07058823529" green="0.07058823529" blue="0.07058823529" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
+                            <constraint firstItem="splash-name" firstAttribute="top" secondItem="YRO-k0-Ey4" secondAttribute="bottom" constant="16" id="splash-name-top"/>
+                            <constraint firstItem="splash-name" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="splash-name-center"/>
+                            <constraint firstItem="splash-version" firstAttribute="top" secondItem="splash-name" secondAttribute="bottom" constant="8" id="splash-version-top"/>
+                            <constraint firstItem="splash-version" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="splash-version-center"/>
                             <constraint firstItem="YRO-k0-Ey4" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="1a2-6s-vTC"/>
-                            <constraint firstItem="YRO-k0-Ey4" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" id="4X2-HB-R7a"/>
+                            <constraint firstItem="YRO-k0-Ey4" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" constant="-40" id="4X2-HB-R7a"/>
                         </constraints>
                     </view>
                 </viewController>

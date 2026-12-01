@@ -10,6 +10,8 @@ import 'device.dart';
 import 'device_editor.dart';
 import 'devices_page.dart';
 import 'health.dart';
+import 'launch_screen.dart';
+import 'host_metrics.dart';
 import 'monitoring_page.dart';
 import 'mobile_footer.dart';
 import 'scan_page.dart';
@@ -130,7 +132,7 @@ class _LabManagerMobileState extends State<LabManagerMobile> {
             ),
           )
         : !vault.ready
-        ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+        ? const MobileLaunchScreen()
         : vault.username == null
         ? AuthPage(vault)
         : Workspace(vault, key: ValueKey(vault.username)),
@@ -151,7 +153,14 @@ class Workspace extends StatefulWidget {
 }
 
 class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
-  late final HealthMonitor health = HealthMonitor(() => widget.vault.devices);
+  late final HostMetricsCollector hostMetrics = HostMetricsCollector(
+    widget.vault,
+  );
+  late final HealthMonitor health = HealthMonitor(
+    () => widget.vault.devices,
+    collect: hostMetrics.collect,
+    cancelCollectors: hostMetrics.cancel,
+  );
   late final TerminalHub terminals = TerminalHub(widget.vault);
   final notices = ValueNotifier<List<Notice>>([]);
   int _page = 0;

@@ -537,6 +537,29 @@ class LocalVault extends ChangeNotifier {
     });
   }
 
+  Future<void> saveSshSettings(
+    Device device,
+    Map<String, dynamic>? credential,
+  ) async {
+    device.validate();
+    await _edit(username!, (value) {
+      final devices = List<dynamic>.from(value['devices'] as List);
+      final index = devices.indexWhere(
+        (raw) => (raw as Map)['ip'] == device.ip,
+      );
+      if (index < 0) throw StateError('Device was removed.');
+      final old = Device(Map<String, dynamic>.from(devices[index] as Map));
+      devices[index] = device.data;
+      final credentials = Map<String, dynamic>.from(
+        value['credentials'] as Map? ?? {},
+      );
+      credentials.remove(old.key);
+      if (credential != null) credentials[device.key] = credential;
+      value['devices'] = devices;
+      value['credentials'] = credentials;
+    });
+  }
+
   Future<void> clearSsh() =>
       _replace(username!, {'credentials': {}, 'trust': {}});
 

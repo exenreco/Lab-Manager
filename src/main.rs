@@ -1227,7 +1227,7 @@ impl LabManager {
                     egui::Frame::new().inner_margin(egui::Margin { left: 28, right: 28, top: 40, bottom: 28 }).show(ui, |ui| {
                     ui.set_width(ui.available_width().min(820.0));
                     design::settings_card(ui, |ui| {
-                        ui.label(RichText::new("Desktop app").size(18.0).strong());
+                        design::settings_heading(ui, "Desktop app", "monitor");
                         ui.add_space(10.0);
                         ui.label("Lab Manager 0.1.0 · First desktop alpha");
                         ui.add_space(8.0);
@@ -1248,7 +1248,7 @@ impl LabManager {
                         ui.add_space(16.0);
                     }
                     design::settings_card(ui, |ui| {
-                        ui.label(RichText::new("Security").size(18.0).strong());
+                        design::settings_heading(ui, "Security", "shield");
                         ui.add_space(10.0);
                         ui.small("Local account records are encrypted. SSH host fingerprints are verified before authentication. Passwords and keys are never stored in the inventory file.");
                         ui.add_space(12.0);
@@ -1260,7 +1260,7 @@ impl LabManager {
                     });
                     ui.add_space(16.0);
                     design::settings_card(ui, |ui| {
-                        ui.label(RichText::new("About & licenses").size(18.0).strong());
+                        design::settings_heading(ui, "About & licenses", "file-text");
                         ui.add_space(10.0);
                         ui.small("Apache License 2.0. Manage devices, monitoring, backups and embedded terminals from your workspace.");
                         ui.add_space(12.0);
@@ -1273,7 +1273,7 @@ impl LabManager {
                     });
                     ui.add_space(16.0);
                     design::settings_card(ui, |ui| {
-                        ui.label(RichText::new("Privacy policy").size(18.0).strong());
+                        design::settings_heading(ui, "Privacy policy", "lock");
                         ui.add_space(10.0);
                         ui.small("Read the Lab Manager privacy policy for information about your data and privacy.");
                         ui.add_space(12.0);

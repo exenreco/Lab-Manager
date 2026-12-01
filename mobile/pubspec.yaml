@@ -72,6 +72,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
+    - assets/app-icon.png
     - assets/icons/
     - assets/LICENSE.txt
     - assets/NOTICE.txt

@@ -2,7 +2,7 @@
 
 `splash-artwork.png` is original artwork generated with the built-in image generation tool. Its alpha channel is preserved. It is embedded in the Windows, macOS, and Linux desktop app by `src/splash.rs`.
 
-The layout follows the supplied [splash reference](https://trufcreative.com/wp-content/uploads/2024/10/truf-adobe-illustrator-splash-screen-mob-thm.jpg): identity and startup information on the left, artwork on the right. The native window clears to transparent; only the translucent text plate and artwork are painted.
+The layout follows the supplied [splash reference](https://trufcreative.com/wp-content/uploads/2024/10/truf-adobe-illustrator-splash-screen-mob-thm.jpg): inline logo and title with startup information on the left, artwork on a light gray plate on the right. The native window clears to transparent around these panels. The generated artwork retains its alpha channel.
 
 Progress reports completed artwork decoding, local account initialization, workspace restoration, and UI readiness. Startup runs on a worker thread. Fast starts retain the completed splash briefly for readability; time never increments the progress value. Startup failures stop progress and show an error. Closing the splash exits the application. The artwork texture is released on entering the workspace.
 

@@ -5,6 +5,8 @@ import 'health.dart';
 import 'ui.dart';
 import 'ads.dart';
 import 'vault.dart';
+import 'terminal_page.dart';
+import 'metric_charts.dart';
 
 class MonitoringPage extends StatefulWidget {
   final LocalVault vault;
@@ -218,8 +220,21 @@ class _MonitoringPageState extends State<MonitoringPage> {
                           icon: const Glyph('terminal'),
                         ),
                         IconButton(
-                          tooltip: 'Device settings',
-                          onPressed: () => widget.edit(device),
+                          tooltip: 'SSH settings',
+                          onPressed: () async {
+                            final saved = await showPanel<Map<String, dynamic>>(
+                              context,
+                              CredentialsPanel(
+                                vault: widget.vault,
+                                device: device,
+                                monitoringSettings: true,
+                              ),
+                            );
+                            if (saved != null) {
+                              health.resetDevice(device.ip);
+                              await health.refresh();
+                            }
+                          },
                           icon: const Glyph('settings'),
                         ),
                       ],
@@ -261,34 +276,32 @@ class _MonitoringPageState extends State<MonitoringPage> {
                       ],
                     ),
                     const SizedBox(height: 18),
-                    const Text('Check duration history'),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 160,
-                      child: CustomPaint(
-                        painter: HistoryPainter(List.of(history)),
-                        child: const SizedBox.expand(),
-                      ),
+                    MetricCharts(
+                      samples: List.of(history),
+                      idrac: device.os == 'Idrac',
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     Text(
-                      '${history.length} foreground samples · ${sample?.latency ?? 0} ms for last web/SSH checks',
+                      '${history.length} foreground samples',
                       style: const TextStyle(color: Colors.grey, fontSize: 12),
                     ),
-                    const SizedBox(height: 20),
-                    const Text('Host metrics and hardware diagnostics'),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Use SSH for authenticated diagnostics. This first mobile build does not run unattended SSH collectors or record iDRAC sensor history.',
-                      style: TextStyle(color: Colors.grey, fontSize: 12),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: sample?.ssh == true
-                          ? () => widget.action(device, 'ssh')
-                          : null,
-                      icon: const Glyph('terminal'),
-                      label: const Text('Open SSH diagnostics'),
-                    ),
+                    if (sample?.metricError != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        sample!.metricError!,
+                        style: const TextStyle(
+                          color: Color(0xffe5a754),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                    if (device.data['collect_host_metrics'] != true) ...[
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Use SSH settings to enable host metrics and save SSH access. Open SSH shell once to verify the device fingerprint.',
+                        style: TextStyle(color: Colors.grey, fontSize: 12),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -303,51 +316,4 @@ class _MonitoringPageState extends State<MonitoringPage> {
       ],
     );
   }
-}
-
-class HistoryPainter extends CustomPainter {
-  final List<HealthSample> samples;
-  HistoryPainter(this.samples);
-  @override
-  void paint(Canvas canvas, Size size) {
-    final grid = Paint()
-      ..color = line
-      ..strokeWidth = 1;
-    for (var i = 0; i < 4; i++) {
-      final y = size.height * i / 3;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
-    }
-    if (samples.length < 2) return;
-    final maximum = samples
-            .map((s) => s.latency)
-            .reduce((a, b) => a > b ? a : b)
-            .clamp(1, 100000),
-        path = Path();
-    for (var i = 0; i < samples.length; i++) {
-      final x = i * size.width / (samples.length - 1),
-          y =
-              size.height -
-              (samples[i].latency / maximum) * (size.height - 12) -
-              6;
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
-    }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = green
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
-  }
-
-  @override
-  bool shouldRepaint(HistoryPainter old) =>
-      samples.length != old.samples.length ||
-      (samples.isNotEmpty &&
-          old.samples.isNotEmpty &&
-          !identical(samples.last, old.samples.last));
 }
