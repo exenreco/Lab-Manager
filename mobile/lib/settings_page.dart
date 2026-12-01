@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'device.dart';
+import 'desktop_mode.dart';
 import 'health.dart';
 import 'transfer.dart';
 import 'ui.dart';
@@ -108,8 +109,8 @@ class SettingsPage extends StatelessWidget {
     ),
     children: [
       panel([
-        const Text(
-          'Mobile app',
+        Text(
+          DesktopMode.of(context) ? 'ChromeOS app' : 'Mobile app',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 10),

@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'auth_page.dart';
 import 'device.dart';
+import 'desktop_mode.dart';
 import 'device_editor.dart';
 import 'devices_page.dart';
 import 'health.dart';
@@ -26,7 +27,7 @@ import 'vault.dart';
 import 'profile_panel.dart';
 import 'walkthrough.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks([
@@ -42,12 +43,14 @@ void main() {
       ], await rootBundle.loadString('assets/icons/$name'));
     }
   });
-  runApp(const LabManagerMobile());
+  final desktop = await detectDesktopAndroid();
+  runApp(LabManagerMobile(desktop: desktop));
 }
 
 class LabManagerMobile extends StatefulWidget {
   final LocalVault? vault;
-  const LabManagerMobile({super.key, this.vault});
+  final bool desktop;
+  const LabManagerMobile({super.key, this.vault, this.desktop = false});
   @override
   State<LabManagerMobile> createState() => _LabManagerMobileState();
 }
@@ -98,8 +101,10 @@ class _LabManagerMobileState extends State<LabManagerMobile> {
   Widget build(BuildContext context) => MaterialApp(
     title: 'Lab Manager',
     debugShowCheckedModeBanner: false,
-    builder: (context, child) =>
-        FoldPostureBlur(child: child ?? const SizedBox.shrink()),
+    builder: (context, child) => DesktopMode(
+      enabled: widget.desktop,
+      child: FoldPostureBlur(child: child ?? const SizedBox.shrink()),
+    ),
     theme: appTheme(),
     scrollBehavior: const MaterialScrollBehavior().copyWith(
       overscroll: false,
@@ -226,6 +231,19 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> scanNetwork() async {
+    await showPanel<void>(
+      context,
+      DiscoveryPanel(
+        widget.vault,
+        onSaved: (count) {
+          notice('Added $count discovered device(s).');
+          unawaited(health.refresh());
+        },
+      ),
+    );
+  }
+
   Future<void> edit([Device? device]) async {
     final guided = device == null && _tour.expects('add');
     if (guided) _tour.pause();
@@ -346,6 +364,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
           }
         },
       ),
+      compact: true,
     );
     if (guided && mounted) {
       _tour.resume();
@@ -399,6 +418,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
           ],
         ),
       ),
+      compact: true,
     );
   }
 
@@ -407,135 +427,187 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     animation: Listenable.merge([widget.vault, health, _tour]),
     builder: (context, _) {
       final wide = MediaQuery.sizeOf(context).width >= 760;
+      final desktop = DesktopMode.of(context);
       return Stack(
         children: [
-          Scaffold(
-            extendBody: true,
-            appBar: AppBar(
-              title: Row(
-                children: [
-                  const AppLogo(size: 34),
-                  const SizedBox(width: 10),
-                  Text(titles[_page]),
-                ],
-              ),
-              actions: [
-                IconButton(
-                  tooltip: 'Notifications',
-                  onPressed: notifications,
-                  style: IconButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: const Size(44, 48),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  icon: const Glyph('bell', size: 22),
+          Row(
+            children: [
+              if (desktop)
+                DesktopSidebar(
+                  selected: _page,
+                  onSelected: selectPage,
+                  destinationKeys: _tour.navigation,
                 ),
-                IconButton(
-                  tooltip: 'Help',
-                  onPressed: () => showPanel<void>(
-                    context,
-                    HelpPanel(
-                      onWalkthrough: () {
-                        Navigator.pop(context);
-                        unawaited(walkthrough());
-                      },
-                    ),
-                  ),
-                  style: IconButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: const Size(44, 48),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  icon: const Glyph('circle-help', size: 22),
-                ),
-                IconButton(
-                  key: _tour.profile,
-                  tooltip: 'Profile',
-                  onPressed: profile,
-                  style: IconButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: const Size(44, 48),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  icon: SizedBox.square(
-                    dimension: 22,
-                    child: Avatar(widget.vault.avatar),
-                  ),
-                ),
-              ],
-            ),
-            body: Row(
-              children: [
-                if (wide)
-                  NavigationRail(
-                    useIndicator: false,
-                    backgroundColor: navigation,
-                    selectedIndex: _page,
-                    onDestinationSelected: selectPage,
-                    labelType: NavigationRailLabelType.all,
-                    destinations: List.generate(
-                      titles.length,
-                      (i) => NavigationRailDestination(
-                        icon: Glyph(glyphs[i], key: _tour.navigation[i]),
-                        selectedIcon: Glyph(glyphs[i], color: green),
-                        label: Text(titles[i]),
+              Expanded(
+                child: Scaffold(
+                  extendBody: !desktop,
+                  appBar: AppBar(
+                    toolbarHeight: desktop ? 44 : null,
+                    centerTitle: desktop,
+                    title: desktop
+                        ? Text(
+                            'Workspace / ${titles[_page]}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey,
+                            ),
+                          )
+                        : Row(
+                            children: [
+                              const AppLogo(size: 34),
+                              const SizedBox(width: 10),
+                              Text(titles[_page]),
+                            ],
+                          ),
+                    actions: [
+                      IconButton(
+                        tooltip: 'Notifications',
+                        onPressed: notifications,
+                        style: IconButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(44, 48),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        icon: const Glyph('bell', size: 22),
                       ),
-                    ),
+                      IconButton(
+                        tooltip: 'Help',
+                        onPressed: () => showPanel<void>(
+                          context,
+                          HelpPanel(
+                            onWalkthrough: () {
+                              Navigator.pop(context);
+                              unawaited(walkthrough());
+                            },
+                          ),
+                          compact: true,
+                        ),
+                        style: IconButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(44, 48),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        icon: const Glyph('circle-help', size: 22),
+                      ),
+                      IconButton(
+                        key: _tour.profile,
+                        tooltip: 'Profile',
+                        onPressed: profile,
+                        style: IconButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(44, 48),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        icon: SizedBox.square(
+                          dimension: 22,
+                          child: Avatar(widget.vault.avatar),
+                        ),
+                      ),
+                    ],
                   ),
-                Expanded(
-                  child: switch (_page) {
-                    0 => DevicesPage(
-                      vault: widget.vault,
-                      tour: _tour,
-                      onTourAction: tourAction,
-                      health: health,
-                      edit: edit,
-                      action: action,
-                      importQr: importQr,
-                      notice: notice,
-                    ),
-                    1 => MonitoringPage(
-                      vault: widget.vault,
-                      health: health,
-                      edit: edit,
-                      action: action,
-                    ),
-                    2 => TerminalPage(hub: terminals, add: addTerminal),
-                    _ => SettingsPage(
-                      vault: widget.vault,
-                      health: health,
-                      importQr: importQr,
-                      notice: notice,
-                    ),
-                  },
-                ),
-              ],
-            ),
-            bottomNavigationBar: wide
-                ? null
-                : MobileFooter(
-                    selected: _page,
-                    onSelected: selectPage,
-                    destinationKeys: _tour.navigation,
-                    labels: titles,
-                    glyphs: glyphs,
-                    addDevice: () => edit(),
-                    scanQr: importQr,
-                    addTerminal: () {
-                      setState(() => _page = 2);
-                      unawaited(addTerminal());
-                    },
-                    scanNetwork: () => showPanel<void>(
-                      context,
-                      DiscoveryPanel(
-                        widget.vault,
-                        onSaved: (count) {
-                          notice('Added $count discovered device(s).');
-                          unawaited(health.refresh());
+                  body: Row(
+                    children: [
+                      if (wide && !desktop)
+                        NavigationRail(
+                          useIndicator: false,
+                          backgroundColor: navigation,
+                          selectedIndex: _page,
+                          onDestinationSelected: selectPage,
+                          labelType: NavigationRailLabelType.all,
+                          destinations: List.generate(
+                            titles.length,
+                            (i) => NavigationRailDestination(
+                              icon: Glyph(glyphs[i], key: _tour.navigation[i]),
+                              selectedIcon: Glyph(glyphs[i], color: green),
+                              label: Text(titles[i]),
+                            ),
+                          ),
+                        ),
+                      Expanded(
+                        child: switch (_page) {
+                          0 => DevicesPage(
+                            vault: widget.vault,
+                            tour: _tour,
+                            scanNetwork: scanNetwork,
+                            onTourAction: tourAction,
+                            health: health,
+                            edit: edit,
+                            action: action,
+                            importQr: importQr,
+                            notice: notice,
+                          ),
+                          1 => MonitoringPage(
+                            vault: widget.vault,
+                            health: health,
+                            edit: edit,
+                            action: action,
+                          ),
+                          2 => TerminalPage(hub: terminals, add: addTerminal),
+                          _ => SettingsPage(
+                            vault: widget.vault,
+                            health: health,
+                            importQr: importQr,
+                            notice: notice,
+                          ),
                         },
                       ),
-                    ),
+                    ],
                   ),
+                  bottomNavigationBar: desktop
+                      ? Container(
+                          height: 36,
+                          color: const Color(0xff171717),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                '${widget.vault.devices.length} saved devices',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                              Text(
+                                health.busy
+                                    ? 'Checking devices…'
+                                    : 'Foreground checks',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : wide
+                      ? null
+                      : MobileFooter(
+                          selected: _page,
+                          onSelected: selectPage,
+                          destinationKeys: _tour.navigation,
+                          labels: titles,
+                          glyphs: glyphs,
+                          addDevice: () => edit(),
+                          scanQr: importQr,
+                          addTerminal: () {
+                            setState(() => _page = 2);
+                            unawaited(addTerminal());
+                          },
+                          scanNetwork: () => showPanel<void>(
+                            context,
+                            DiscoveryPanel(
+                              widget.vault,
+                              onSaved: (count) {
+                                notice('Added $count discovered device(s).');
+                                unawaited(health.refresh());
+                              },
+                            ),
+                          ),
+                        ),
+                ),
+              ),
+            ],
           ),
           if (_tour.active && !_tour.suspended)
             Positioned.fill(child: TourOverlay(tour: _tour)),

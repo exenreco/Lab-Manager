@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'device.dart';
+import 'desktop_mode.dart';
 
 const green = Color(0xff49b980),
     surface = Color(0xff232323),
@@ -172,45 +173,102 @@ class GlassPanel extends StatelessWidget {
   );
 }
 
-Future<T?> showPanel<T>(BuildContext context, Widget child) =>
-    showModalBottomSheet<T>(
+Future<T?> showPanel<T>(
+  BuildContext context,
+  Widget child, {
+  bool compact = false,
+}) {
+  if (DesktopMode.of(context)) {
+    return showGeneralDialog<T>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      backgroundColor: surface,
-      barrierColor: Colors.black.withValues(alpha: .6),
-      clipBehavior: Clip.antiAlias,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+      barrierDismissible: true,
+      barrierLabel: 'Close panel',
+      barrierColor: Colors.black.withValues(alpha: .4),
+      transitionDuration: const Duration(milliseconds: 200),
+      pageBuilder: (context, _, _) => compact
+          ? Align(
+              alignment: Alignment.topRight,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 52, right: 12, bottom: 12),
+                child: Material(
+                  color: Colors.transparent,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: (MediaQuery.sizeOf(context).height - 64).clamp(
+                        0,
+                        560,
+                      ),
+                      maxWidth: MediaQuery.sizeOf(context).width.clamp(0, 400),
+                    ),
+                    child: GlassPanel(child: FocusTraversalGroup(child: child)),
+                  ),
+                ),
+              ),
+            )
+          : Align(
+              alignment: Alignment.centerRight,
+              child: Material(
+                color: surface,
+                child: SafeArea(
+                  child: SizedBox(
+                    width: MediaQuery.sizeOf(context).width.clamp(0, 520),
+                    height: double.infinity,
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: FocusTraversalGroup(child: child),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+      transitionBuilder: (context, animation, _, panel) => SlideTransition(
+        position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(
+          CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+        ),
+        child: panel,
       ),
-      constraints: const BoxConstraints(maxWidth: 600),
-      sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
-          ? AnimationStyle.noAnimation
-          : const AnimationStyle(
-              duration: Duration(milliseconds: 360),
-              reverseDuration: Duration(milliseconds: 240),
-            ),
-      builder: (context) => SafeArea(
-        top: false,
-        child: AnimatedPadding(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
+    );
+  }
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    backgroundColor: surface,
+    barrierColor: Colors.black.withValues(alpha: .6),
+    clipBehavior: Clip.antiAlias,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+    ),
+    constraints: const BoxConstraints(maxWidth: 600),
+    sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+        ? AnimationStyle.noAnimation
+        : const AnimationStyle(
+            duration: Duration(milliseconds: 360),
+            reverseDuration: Duration(milliseconds: 240),
           ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * .82,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-              child: child,
-            ),
+    builder: (context) => SafeArea(
+      top: false,
+      child: AnimatedPadding(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * .82,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            child: child,
           ),
         ),
       ),
-    );
+    ),
+  );
+}
+
 void message(BuildContext context, Object text) {
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(

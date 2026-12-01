@@ -12,6 +12,14 @@ import java.security.spec.X509EncodedKeySpec
 class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lab_manager/platform")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "isDesktop") {
+                    result.success(packageManager.hasSystemFeature("android.hardware.type.pc") ||
+                        packageManager.hasSystemFeature("org.chromium.arc") ||
+                        packageManager.hasSystemFeature("org.chromium.arc.device_management"))
+                } else result.notImplemented()
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lab_manager/purchases")
             .setMethodCallHandler { call, result ->
                 if (call.method != "verifyPlayPurchase") {

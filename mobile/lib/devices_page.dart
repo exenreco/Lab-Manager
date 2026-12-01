@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'device.dart';
+import 'desktop_mode.dart';
 import 'health.dart';
 import 'ui.dart';
 import 'ads.dart';
@@ -12,6 +13,7 @@ import 'status_tabs.dart';
 
 class DevicesPage extends StatefulWidget {
   final LocalVault vault;
+  final Future<void> Function()? scanNetwork;
   final GuidedTour? tour;
   final ValueChanged<String>? onTourAction;
   final HealthMonitor health;
@@ -23,6 +25,7 @@ class DevicesPage extends StatefulWidget {
     super.key,
     required this.vault,
     this.tour,
+    this.scanNetwork,
     this.onTourAction,
     required this.health,
     required this.edit,
@@ -36,6 +39,8 @@ class DevicesPage extends StatefulWidget {
 
 class _DevicesPageState extends State<DevicesPage> {
   String _query = '';
+  String? _group, _tag;
+  bool _sortStatus = true;
   int _filter = 0, _page = 0;
   bool _grid = false;
   Widget actions(Device device) => PopupMenuButton<String>(
@@ -169,6 +174,14 @@ class _DevicesPageState extends State<DevicesPage> {
   @override
   Widget build(BuildContext context) {
     final all = widget.vault.devices;
+    final desktop = DesktopMode.of(context);
+    if (_group != null && !all.any((d) => d.group == _group)) _group = null;
+    if (_tag != null &&
+        !all.any(
+          (d) => d.tags.split(',').map((t) => t.trim()).contains(_tag),
+        )) {
+      _tag = null;
+    }
     final filtered =
         all
             .where(
@@ -176,13 +189,27 @@ class _DevicesPageState extends State<DevicesPage> {
                   '${d.name} ${d.ip} ${d.group} ${d.tags}'
                       .toLowerCase()
                       .contains(_query.toLowerCase()) &&
+                  (!desktop || _group == null || d.group == _group) &&
+                  (!desktop ||
+                      _tag == null ||
+                      d.tags.split(',').map((t) => t.trim()).contains(_tag)) &&
                   (_filter == 0 ||
                       (_filter == 1
                           ? widget.health.latest[d.ip]?.online == true
                           : widget.health.latest[d.ip]?.online == false)),
             )
             .toList()
-          ..sort((a, b) => a.group.compareTo(b.group));
+          ..sort((a, b) {
+            if (desktop && _sortStatus) {
+              final status =
+                  (widget.health.latest[a.ip]?.online == true ? 0 : 1)
+                      .compareTo(
+                        widget.health.latest[b.ip]?.online == true ? 0 : 1,
+                      );
+              if (status != 0) return status;
+            }
+            return a.group.compareTo(b.group);
+          });
     final pages = (filtered.length / 10).ceil().clamp(1, 1000);
     _page = _page.clamp(0, pages - 1);
     final groups = <String, List<Device>>{};
@@ -205,12 +232,14 @@ class _DevicesPageState extends State<DevicesPage> {
         ),
         children: [
           Text(
-            'Your workspace',
+            desktop ? 'Devices' : 'Your workspace',
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Devices, connections, and a little peace of mind.',
+          Text(
+            desktop
+                ? 'Connect, maintain, and manage your infrastructure.'
+                : 'Devices, connections, and a little peace of mind.',
             style: TextStyle(color: Colors.grey),
           ),
           const SizedBox(height: 20),
@@ -247,7 +276,35 @@ class _DevicesPageState extends State<DevicesPage> {
                   ),
                 ),
               ),
-              const SizedBox(width: 4),
+              if (desktop && MediaQuery.sizeOf(context).width >= 1000) ...[
+                const SizedBox(width: 16),
+                OutlinedButton.icon(
+                  onPressed: widget.scanNetwork,
+                  icon: const Glyph('radar', size: 18),
+                  label: const Text('Scan network'),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  key: widget.tour?.add,
+                  onPressed: () => widget.edit(),
+                  icon: const Glyph('plus', size: 18),
+                  label: const Text('Add Device'),
+                ),
+              ],
+              if (desktop && MediaQuery.sizeOf(context).width < 1000) ...[
+                IconButton.outlined(
+                  tooltip: 'Scan network',
+                  onPressed: widget.scanNetwork,
+                  icon: const Glyph('radar'),
+                ),
+                IconButton.outlined(
+                  key: widget.tour?.add,
+                  tooltip: 'Add Device',
+                  onPressed: () => widget.edit(),
+                  icon: const Glyph('plus'),
+                ),
+              ],
+              const SizedBox(width: 8),
               IconButton.outlined(
                 key: widget.tour?.view,
                 tooltip: _grid ? 'Switch to list view' : 'Switch to grid view',
@@ -257,32 +314,132 @@ class _DevicesPageState extends State<DevicesPage> {
                   widget.onTourAction?.call('view');
                 },
               ),
-              IconButton.filled(
-                key: widget.tour?.add,
-                tooltip: 'Add Device',
-                onPressed: () => widget.edit(),
-                icon: const Glyph('plus', color: navigation),
-              ),
+              if (!desktop)
+                IconButton.filled(
+                  key: widget.tour?.add,
+                  tooltip: 'Add Device',
+                  onPressed: () => widget.edit(),
+                  icon: const Glyph('plus', color: navigation),
+                ),
             ],
           ),
           const AppBanner(),
           const SizedBox(height: 20),
-          DeviceStatusTabs(
-            selected: _filter,
-            counts: [
-              all.length,
-              all
-                  .where((d) => widget.health.latest[d.ip]?.online == true)
-                  .length,
-              all
-                  .where((d) => widget.health.latest[d.ip]?.online == false)
-                  .length,
-            ],
-            onSelected: (value) => setState(() {
-              _filter = value;
-              _page = 0;
-            }),
-          ),
+          if (desktop)
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                SegmentedButton<int>(
+                  segments: [
+                    ButtonSegment(
+                      value: 0,
+                      icon: Glyph('server'),
+                      label: MediaQuery.sizeOf(context).width >= 800
+                          ? const Text('All devices')
+                          : null,
+                      tooltip: 'All devices',
+                    ),
+                    ButtonSegment(
+                      value: 1,
+                      icon: Glyph('network'),
+                      label: MediaQuery.sizeOf(context).width >= 800
+                          ? const Text('Online')
+                          : null,
+                      tooltip: 'Online',
+                    ),
+                    ButtonSegment(
+                      value: 2,
+                      icon: Glyph('network'),
+                      label: MediaQuery.sizeOf(context).width >= 800
+                          ? const Text('Offline')
+                          : null,
+                      tooltip: 'Offline',
+                    ),
+                  ],
+                  selected: {_filter},
+                  onSelectionChanged: (v) => setState(() {
+                    _filter = v.first;
+                    _page = 0;
+                  }),
+                ),
+                Wrap(
+                  spacing: 12,
+                  children: [
+                    DropdownButton<String>(
+                      hint: const Text('All groups'),
+                      value: _group,
+                      items: [
+                        const DropdownMenuItem(
+                          value: null,
+                          child: Text('All groups'),
+                        ),
+                        ...all
+                            .map((d) => d.group)
+                            .where((v) => v.isNotEmpty)
+                            .toSet()
+                            .map(
+                              (v) => DropdownMenuItem(value: v, child: Text(v)),
+                            ),
+                      ],
+                      onChanged: (v) => setState(() {
+                        _group = v;
+                        _page = 0;
+                      }),
+                    ),
+                    DropdownButton<String>(
+                      hint: const Text('All tags'),
+                      value: _tag,
+                      items: [
+                        const DropdownMenuItem(
+                          value: null,
+                          child: Text('All tags'),
+                        ),
+                        ...all
+                            .expand((d) => d.tags.split(','))
+                            .map((v) => v.trim())
+                            .where((v) => v.isNotEmpty)
+                            .toSet()
+                            .map(
+                              (v) => DropdownMenuItem(value: v, child: Text(v)),
+                            ),
+                      ],
+                      onChanged: (v) => setState(() {
+                        _tag = v;
+                        _page = 0;
+                      }),
+                    ),
+                    DropdownButton<bool>(
+                      value: _sortStatus,
+                      items: const [
+                        DropdownMenuItem(value: true, child: Text('By status')),
+                        DropdownMenuItem(value: false, child: Text('By group')),
+                      ],
+                      onChanged: (v) => setState(() => _sortStatus = v ?? true),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          if (!desktop)
+            DeviceStatusTabs(
+              selected: _filter,
+              counts: [
+                all.length,
+                all
+                    .where((d) => widget.health.latest[d.ip]?.online == true)
+                    .length,
+                all
+                    .where((d) => widget.health.latest[d.ip]?.online == false)
+                    .length,
+              ],
+              onSelected: (value) => setState(() {
+                _filter = value;
+                _page = 0;
+              }),
+            ),
           Card(
             margin: const EdgeInsets.symmetric(horizontal: 4),
             shape: RoundedRectangleBorder(
@@ -353,6 +510,106 @@ class _DevicesPageState extends State<DevicesPage> {
                                   ),
                                 )
                                 .toList(),
+                          );
+                        },
+                      )
+                    else if (desktop)
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          if (constraints.maxWidth < 600) {
+                            return Column(
+                              children: [
+                                for (final device in group.value) tile(device),
+                              ],
+                            );
+                          }
+                          final ports = constraints.maxWidth >= 950;
+                          return SizedBox(
+                            width: constraints.maxWidth,
+                            child: DataTable(
+                              columnSpacing: 18,
+                              horizontalMargin: 10,
+                              headingRowHeight: 40,
+                              dataRowMinHeight: 54,
+                              dataRowMaxHeight: 64,
+                              columns: [
+                                const DataColumn(label: Text('Icon')),
+                                const DataColumn(label: Text('Status')),
+                                const DataColumn(label: Text('Device')),
+                                const DataColumn(label: Text('IP address')),
+                                if (ports) ...[
+                                  const DataColumn(label: Text('Web port')),
+                                  const DataColumn(label: Text('SSH')),
+                                  const DataColumn(label: Text('Protocol')),
+                                ],
+                                const DataColumn(label: Text('Actions')),
+                              ],
+                              rows: [
+                                for (final device in group.value)
+                                  DataRow(
+                                    cells: [
+                                      DataCell(
+                                        DeviceIcon(
+                                          device,
+                                          icons: widget.vault.icons,
+                                        ),
+                                      ),
+                                      DataCell(
+                                        StatusDot(
+                                          widget
+                                              .health
+                                              .latest[device.ip]
+                                              ?.online,
+                                        ),
+                                      ),
+                                      DataCell(
+                                        ConstrainedBox(
+                                          constraints: BoxConstraints(
+                                            maxWidth:
+                                                constraints.maxWidth * .22,
+                                          ),
+                                          child: Text(
+                                            device.name,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        onTap: () => widget.edit(device),
+                                      ),
+                                      DataCell(
+                                        Tooltip(
+                                          message: device.ip,
+                                          child: ConstrainedBox(
+                                            constraints: const BoxConstraints(
+                                              maxWidth: 180,
+                                            ),
+                                            child: Text(
+                                              device.ip,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: green,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        onTap: () =>
+                                            widget.action(device, 'browser'),
+                                      ),
+                                      if (ports) ...[
+                                        DataCell(Text('${device.webPort}')),
+                                        DataCell(Text('${device.sshPort}')),
+                                        DataCell(
+                                          Text(
+                                            device.data['https'] == true
+                                                ? 'HTTPS'
+                                                : 'HTTP',
+                                          ),
+                                        ),
+                                      ],
+                                      DataCell(actions(device)),
+                                    ],
+                                  ),
+                              ],
+                            ),
                           );
                         },
                       )

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:xterm/xterm.dart';
 
 import 'device.dart';
+import 'desktop_mode.dart';
 import 'vault.dart';
 import 'ui.dart';
 import 'ads.dart';
@@ -623,6 +624,8 @@ class TerminalPage extends StatelessWidget {
               active.terminal,
               key: ObjectKey(active),
               controller: active.selection,
+              hardwareKeyboardOnly: DesktopMode.of(context),
+              autofocus: DesktopMode.of(context),
               padding: const EdgeInsets.all(8),
               textStyle: const TerminalStyle(fontSize: 12),
               onSecondaryTapDown: (_, _) async {
@@ -635,46 +638,47 @@ class TerminalPage extends StatelessWidget {
               },
             ),
           ),
-          SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final item in <(String, String)>[
-                    ('Esc', '\x1b'),
-                    ('Tab', '\t'),
-                    ('Ctrl+C', '\x03'),
-                    ('Ctrl+X', '\x18'),
-                    ('↑', '\x1b[A'),
-                    ('↓', '\x1b[B'),
-                    ('←', '\x1b[D'),
-                    ('→', '\x1b[C'),
-                  ])
-                    TextButton(
-                      onPressed: () => active.session?.stdin.add(
-                        Uint8List.fromList(utf8.encode(item.$2)),
+          if (!DesktopMode.of(context))
+            SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final item in <(String, String)>[
+                      ('Esc', '\x1b'),
+                      ('Tab', '\t'),
+                      ('Ctrl+C', '\x03'),
+                      ('Ctrl+X', '\x18'),
+                      ('↑', '\x1b[A'),
+                      ('↓', '\x1b[B'),
+                      ('←', '\x1b[D'),
+                      ('→', '\x1b[C'),
+                    ])
+                      TextButton(
+                        onPressed: () => active.session?.stdin.add(
+                          Uint8List.fromList(utf8.encode(item.$2)),
+                        ),
+                        child: Text(item.$1),
                       ),
-                      child: Text(item.$1),
-                    ),
-                  IconButton(
-                    tooltip: 'Paste',
-                    onPressed: () async {
-                      final value = await Clipboard.getData(
-                        Clipboard.kTextPlain,
-                      );
-                      if (value?.text != null) {
-                        active.session?.stdin.add(
-                          Uint8List.fromList(utf8.encode(value!.text!)),
+                    IconButton(
+                      tooltip: 'Paste',
+                      onPressed: () async {
+                        final value = await Clipboard.getData(
+                          Clipboard.kTextPlain,
                         );
-                      }
-                    },
-                    icon: const Glyph('copy'),
-                  ),
-                ],
+                        if (value?.text != null) {
+                          active.session?.stdin.add(
+                            Uint8List.fromList(utf8.encode(value!.text!)),
+                          );
+                        }
+                      },
+                      icon: const Glyph('copy'),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
         ],
       );
     },
