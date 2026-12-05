@@ -12,6 +12,8 @@ import 'package:lab_manager_mobile/settings_page.dart';
 import 'package:lab_manager_mobile/ui.dart';
 
 class FakeBilling implements BillingBackend {
+  FakeBilling([this.productId = removeAdsProductId]);
+  final String productId;
   final stream = StreamController<List<PurchaseDetails>>.broadcast();
   bool connected = true, cached = false, owned = false, valid = true;
   bool failCheck = false, failComplete = false, foundProduct = true;
@@ -24,7 +26,7 @@ class FakeBilling implements BillingBackend {
   @override
   Future<ProductDetails?> product() async => foundProduct
       ? ProductDetails(
-          id: removeAdsProductId,
+          id: productId,
           title: 'Remove Ads',
           description: 'Permanent',
           price: r'$9.99',
@@ -96,6 +98,43 @@ void main() {
   tearDown(() async {
     purchases.dispose();
     await backend.stream.close();
+  });
+
+  test('Go Pro only unlocks from its verified StoreKit product', () async {
+    final store = FakeBilling(goProProductId);
+    final pro = PurchasesController(() => store, productId: goProProductId);
+    addTearDown(() async {
+      pro.dispose();
+      await store.stream.close();
+    });
+    await pro.start();
+    expect(pro.product?.id, goProProductId);
+    await pro.buy();
+    expect(store.buys, 1);
+    store.stream.add([event(PurchaseStatus.purchased)]);
+    await flush();
+    expect(pro.owned, isFalse);
+    expect(store.verified, 0);
+    store.valid = false;
+    store.stream.add([
+      event(PurchaseStatus.purchased, product: goProProductId),
+    ]);
+    await flush();
+    expect(pro.owned, isFalse);
+    expect(store.completed, 0);
+    store.valid = true;
+    store.stream.add([
+      event(PurchaseStatus.purchased, product: goProProductId),
+    ]);
+    await flush();
+    expect(pro.owned, isTrue);
+    expect(store.completed, 1);
+    store.owned = true;
+    await pro.restore();
+    expect(pro.owned, isTrue);
+    store.owned = false;
+    await pro.refresh();
+    expect(pro.owned, isFalse);
   });
 
   test(
@@ -231,7 +270,7 @@ void main() {
                 child: Card(
                   child: Padding(
                     padding: const EdgeInsets.all(20),
-                    child: RemoveAdsSettings(controller: purchases),
+                    child: PurchaseSettings(controller: purchases),
                   ),
                 ),
               ),

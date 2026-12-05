@@ -127,13 +127,22 @@ impl LabManager {
                         if total == 0 {
                             ui.add_space(14.0);
                             if self.servers.is_empty() {
-                                ui.heading("Add your first server");
-                                ui.label(
-                                    "Keep local and remote servers together in your workspace.",
-                                );
-                                if ui.button("+ Add servers").clicked() {
-                                    self.open_add_panel();
-                                }
+                                ui.vertical_centered(|ui| {
+                                    ui.heading("Add your first device...");
+                                    ui.label(
+                                        "Keep local and remote devices together in your workspace.",
+                                    );
+                                    if ui
+                                        .add(
+                                            egui::Button::new("+ Add Device")
+                                                .min_size(Vec2::new(124.0, 36.0))
+                                                .corner_radius(18.0),
+                                        )
+                                        .clicked()
+                                    {
+                                        self.open_add_panel();
+                                    }
+                                });
                             } else {
                                 ui.label("No servers match this search or connection status.");
                             }

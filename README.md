@@ -10,6 +10,8 @@ Settings → **Updates**, above Backup & restore, checks releases from this repo
 
 To package a release on Windows, install Inno Setup 6 and Windows SDK signing tools, then run `./scripts/release.ps1`. The script creates or reuses a non-exportable self-signed certificate in the current user's certificate store, timestamps the signed app and installer, bundles third-party license notices, and writes checksums to `dist`. No private key is included in the repository or release. See [release notes](packaging/RELEASE_NOTES.md) for prerequisites and limitations.
 
+For Windows Go Pro testing, associate a packaged build with the Lab Manager listing in Microsoft Partner Center. Create a durable add-on with product ID `go_pro` and U.S. price **$9.99**. The app discovers the Store-assigned ID and localized price from the listing. The standalone installer has no Microsoft Store package identity.
+
 ## License
 
 Android and iOS companion source is in [`mobile`](mobile/README.md). The **Android and iOS builds** workflow produces a test-signed Android APK, an unsigned iPhone app, and an iOS simulator app. The companion supports encrypted local accounts, desktop QR import, device management, foreground reachability monitoring and embedded SSH. See the mobile README for platform limits and signing requirements.
@@ -19,6 +21,8 @@ Apache License 2.0. See [LICENSE](LICENSE), [NOTICE](NOTICE), and the third-part
 ## Linux and macOS builds
 
 The **Linux and macOS builds** GitHub Actions workflow builds and tests Ubuntu 24.04 x86_64, macOS Apple Silicon, and macOS Intel on native runners. It produces a Linux `.deb` and `.tar.gz`, plus architecture-specific macOS `.dmg` files. Build artifacts include checksums and third-party notices. Run `python3 scripts/package_unix.py` after a native release build to reproduce packaging. See [platform requirements](packaging/UNIX_README.txt).
+
+For native macOS Go Pro sandbox testing, build the Rust binary with `cargo build --locked` and open `native/macos/LabManager.xcodeproj`. Select the Apple Developer team for `com.exenreco.labmanager.mobile` and run the `LabManager` target on a Mac registered with that team. In Lab Manager, open **Settings → Go Pro**. This target uses the shared App Store bundle ID and the store's localized price. The regular DMG uses its existing desktop bundle ID.
 
 On Linux/macOS, account files use ChaCha20-Poly1305 encryption with a random key stored in Linux Secret Service or macOS Keychain. An unlocked desktop credential vault is required; there is no plaintext fallback. Windows DPAPI accounts do not migrate across platforms. Register a local account and restore a device backup. Data lives in the platform's per-user application data directory rather than inside `/usr/bin` or an application bundle.
 

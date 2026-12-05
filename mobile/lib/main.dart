@@ -63,6 +63,11 @@ class _LabManagerMobileState extends State<LabManagerMobile> {
     super.initState();
     vault.addListener(_changed);
     _load();
+    if (supportsGoPro) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(PurchasesController.goPro.start());
+      });
+    }
     if (AdsController.supported) {
       PurchasesController.instance.addListener(_purchaseChanged);
       WidgetsBinding.instance.addPostFrameCallback((_) async {

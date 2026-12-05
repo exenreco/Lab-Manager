@@ -75,7 +75,7 @@ jobs:
           mkdir -p ../dist/mobile
           ditto -c -k --sequesterRsrc --keepParent build/ios/iphoneos/Runner.app ../dist/mobile/Lab-Manager-0.1.0-ios-unsigned-device.app.zip
       - name: Build simulator app
-        run: flutter build ios --simulator --debug --no-codesign
+        run: flutter build ios --simulator --debug
       - name: Package simulator app
         run: |
           ditto -c -k --sequesterRsrc --keepParent build/ios/iphonesimulator/Runner.app ../dist/mobile/Lab-Manager-0.1.0-ios-simulator.app.zip

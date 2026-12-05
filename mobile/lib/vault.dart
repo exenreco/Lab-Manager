@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'device.dart';
 import 'biometrics.dart';
+import 'purchases.dart';
 import 'transfer.dart';
 
 const recoveryQuestions = [
@@ -72,12 +73,15 @@ class LocalVault extends ChangeNotifier {
   final FlutterSecureStorage secure;
   final BiometricGate biometrics;
   final Future<Directory> Function() directory;
+  final bool Function() _hasGoPro;
   LocalVault({
     FlutterSecureStorage? secure,
     BiometricGate? biometrics,
     Future<Directory> Function()? directory,
+    bool Function()? hasGoPro,
   }) : secure = secure ?? const FlutterSecureStorage(),
        biometrics = biometrics ?? DeviceBiometrics(),
+       _hasGoPro = hasGoPro ?? (() => PurchasesController.goPro.owned),
        directory = directory ?? getApplicationSupportDirectory;
   SecretKey? _key;
   late File _file;
@@ -459,6 +463,14 @@ class LocalVault extends ChangeNotifier {
     await _transaction((accounts) => accounts.remove(user));
   }
 
+  void _checkDeviceLimit(int current, int proposed) {
+    if (supportsGoPro && proposed > current && proposed > 5 && !_hasGoPro()) {
+      throw const FormatException(
+        'The free plan allows 5 devices. Open Settings → Go Pro for unlimited devices.',
+      );
+    }
+  }
+
   Future<void> saveDevices(List<Device> devices) async {
     final addresses = <String>{};
     for (final device in devices) {
@@ -469,18 +481,24 @@ class LocalVault extends ChangeNotifier {
         );
       }
     }
-    await _replace(username!, {'devices': devices.map((d) => d.data).toList()});
+    final next = devices.map((device) => device.data).toList();
+    await _edit(username!, (value) {
+      _checkDeviceLimit((value['devices'] as List).length, next.length);
+      value['devices'] = next;
+    });
   }
 
   Future<void> importBackup(BackupData backup, {int? avatar}) async {
     await _edit(username!, (value) {
+      final current = value['devices'] as List;
       final merged = {
-        for (final raw in value['devices'] as List) (raw as Map)['ip']: raw,
+        for (final raw in current) (raw as Map)['ip']: raw,
         for (final d in backup.devices) d.ip: d.data,
       };
       if (merged.length > 4096) {
         throw const FormatException('Too many devices.');
       }
+      _checkDeviceLimit(current.length, merged.length);
       value['devices'] = merged.values.toList();
       value['monitoring'] = {
         ...Map<String, dynamic>.from(value['monitoring'] as Map? ?? {}),

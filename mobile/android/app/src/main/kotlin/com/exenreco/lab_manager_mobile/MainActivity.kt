@@ -28,13 +28,16 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 val data = call.argument<String>("data") ?: ""
                 val signature = call.argument<String>("signature") ?: ""
-                result.success(verifyPurchase(data, signature))
+                val productId = call.argument<String>("productId") ?: ""
+                result.success(verifyPurchase(data, signature, productId))
             }
     }
 
-    private fun verifyPurchase(data: String, signed: String): Boolean {
+    private fun verifyPurchase(data: String, signed: String, productId: String): Boolean {
         return try {
             if (data.isEmpty() || data.length > 32768 || signed.isEmpty()) return false
+            if (productId != "com.exenreco.labmanager.remove_ads" &&
+                productId != "com.exenreco.labmanager.go_pro") return false
             // Public licensing key from this app's Play Console (not a secret).
             val publicKey = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3/VpF2daHPHI0kGviVS/ty8X5qUrUjEfzezxb1xVuwcyo1gv2ZHCwuSR+RhnQwy1Opl0x88NaR5Mswffl6um21Oiv4PpdQcLXJWqGc8ue81+xYo9U/pCAJEU+aGGqPhSrorCsh154ID7RlaR18ZykgDlbfyD9XBvivqP8GA6iXi6pD9yK9tWeI9SkXTMIcdBPU3T9ZmvM3exWJKc7C0FxDcDpm54aII3c2chgAeCauNqniTBD40rZnPLwUNc8xRjjNq2alWy5aUJf3Ln8A4qjcwxJKqv86cnmi0vN6stfPcbUXqD80bkcHfxstMZUYaoSzWSzXv7Mh7jP3KpV+p2vQIDAQAB"
             val key = KeyFactory.getInstance("RSA").generatePublic(
@@ -45,7 +48,7 @@ class MainActivity : FlutterFragmentActivity() {
             if (!verifier.verify(Base64.decode(signed, Base64.DEFAULT))) return false
             val receipt = JSONObject(data)
             receipt.optString("packageName") == packageName &&
-                receipt.optString("productId") == "com.exenreco.labmanager.remove_ads" &&
+                receipt.optString("productId") == productId &&
                 receipt.optInt("purchaseState", -1) == 0 &&
                 receipt.optString("purchaseToken").isNotEmpty()
         } catch (_: Exception) {

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -170,7 +171,9 @@ class SettingsPage extends StatelessWidget {
           label: const Text('Scan desktop QR'),
         ),
       ]),
-      panel([const RemoveAdsSettings()]),
+      panel([PurchaseSettings(controller: PurchasesController.instance)]),
+      if (supportsGoPro)
+        panel([PurchaseSettings(controller: PurchasesController.goPro)]),
       panel([
         const Text(
           'Security',
@@ -313,12 +316,14 @@ class SettingsPage extends StatelessWidget {
   );
 }
 
-class RemoveAdsSettings extends StatelessWidget {
-  final PurchasesController? controller;
-  const RemoveAdsSettings({super.key, this.controller});
+class PurchaseSettings extends StatelessWidget {
+  final PurchasesController controller;
+  const PurchaseSettings({super.key, required this.controller});
   @override
   Widget build(BuildContext context) {
-    final purchases = controller ?? PurchasesController.instance;
+    final purchases = controller;
+    final isPro = purchases.isProProduct;
+    final action = isPro ? 'Go Pro' : 'Remove ads';
     return ListenableBuilder(
       listenable: purchases,
       builder: (context, _) => Column(
@@ -330,7 +335,9 @@ class RemoveAdsSettings extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  purchases.owned ? 'Ads removed' : 'Remove ads',
+                  purchases.owned
+                      ? (isPro ? 'Go Pro active' : 'Ads removed')
+                      : action,
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
@@ -340,9 +347,11 @@ class RemoveAdsSettings extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          const Text(
-            'Remove banner ads from Devices, Monitoring and Terminals with a permanent, one-time purchase. All other features stay available.',
-            style: TextStyle(color: Colors.grey, fontSize: 12),
+          Text(
+            isPro
+                ? 'The free plan includes up to 5 devices per local account. Go Pro unlocks unlimited devices with a one-time purchase.'
+                : 'Remove banner ads from Devices, Monitoring and Terminals with a permanent, one-time purchase. All other features stay available.',
+            style: const TextStyle(color: Colors.grey, fontSize: 12),
           ),
           const SizedBox(height: 12),
           Text(purchases.status, style: const TextStyle(fontSize: 12)),
@@ -366,8 +375,8 @@ class RemoveAdsSettings extends StatelessWidget {
                   icon: const Glyph('shield', color: navigation),
                   label: Text(
                     purchases.product == null
-                        ? 'Remove ads'
-                        : 'Remove ads · ${purchases.product!.price}',
+                        ? (isPro ? r'Go Pro · $9.99 USD' : action)
+                        : '$action · ${purchases.product!.price}',
                   ),
                 ),
               OutlinedButton.icon(
@@ -385,9 +394,13 @@ class RemoveAdsSettings extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          const Text(
-            'Restores on devices using the same Google Play or Apple Account. Purchases are separate between Android and iOS. No subscription.',
-            style: TextStyle(color: Colors.grey, fontSize: 12),
+          Text(
+            isPro
+                ? (defaultTargetPlatform == TargetPlatform.android
+                      ? 'Restore Go Pro using the same Google Play account. No subscription.'
+                      : 'Restore Go Pro using the same Apple Account. No subscription.')
+                : 'Restores on devices using the same Google Play or Apple Account. Purchases are separate between Android and iOS. No subscription.',
+            style: const TextStyle(color: Colors.grey, fontSize: 12),
           ),
         ],
       ),

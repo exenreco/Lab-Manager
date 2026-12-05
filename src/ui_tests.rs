@@ -82,6 +82,8 @@ pub(super) fn fixture() -> LabManager {
         discovery: Default::default(),
         backup: Default::default(),
         updates: Default::default(),
+        #[cfg(any(target_os = "macos", windows))]
+        go_pro: Default::default(),
         tour: Default::default(),
     }
 }
@@ -126,8 +128,29 @@ fn settings_shows_updates_before_backup_and_restore() {
         }
     }
     let y = |label: &str| labels.iter().find(|(text, _)| text == label).unwrap().1;
-    assert!(y("Updates") < y("Backup & restore"));
-    assert!(labels.iter().any(|(text, _)| text == "Automatic updates"));
+    if cfg!(all(target_os = "macos", feature = "mac-app-store")) {
+        assert!(!labels.iter().any(|(text, _)| text == "Updates"));
+    } else {
+        assert!(y("Updates") < y("Backup & restore"));
+        assert!(labels.iter().any(|(text, _)| text == "Automatic updates"));
+    }
+    #[cfg(any(target_os = "macos", windows))]
+    {
+        assert!(y("Backup & restore") < y("Go Pro"));
+        assert!(y("Go Pro") < y("Go Pro · $9.99 USD"));
+        assert!(y("Go Pro · $9.99 USD") < y("Security"));
+    }
+}
+
+#[test]
+#[cfg(any(target_os = "macos", windows))]
+fn device_limit_preserves_existing_inventory_and_allows_pro_growth() {
+    assert!(check_device_limit(4, 5, false).is_ok());
+    assert!(check_device_limit(4, 6, false).is_err());
+    assert!(check_device_limit(6, 6, false).is_ok());
+    assert!(check_device_limit(6, 5, false).is_ok());
+    assert!(check_device_limit(6, 7, false).is_err());
+    assert!(check_device_limit(5, 100, true).is_ok());
 }
 
 #[test]

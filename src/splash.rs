@@ -174,7 +174,7 @@ impl DesktopApp {
                 text(
                     36.0,
                     250.0,
-                    "Copyright © 2026 Exenreco Bell",
+                    "Copyright © 2026 Telephonics",
                     14.0,
                     Color32::from_gray(218),
                 );

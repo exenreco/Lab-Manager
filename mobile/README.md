@@ -23,13 +23,17 @@ This first mobile alpha does not provide a local Android/iOS system shell, backg
 Use Flutter **3.47.4** / Dart 3.13.3. `flutter pub get`, `flutter analyze`, `flutter test`.
 
 - Android: `flutter build apk --release`. Minimum SDK 24, target SDK 36. The initial APK uses Flutter's development signing configuration and is a **test build**, not a production/store release. Its CI-generated development key is not a persistent release identity; a later test build may require uninstalling the old one. Export backups first. Configure a persistent private signing key before public distribution. Emulator profiles also have separate storage: switching profiles does not migrate or delete accounts. Keep the same profile and signing identity for updates; use the in-app export to move device inventories.
-- iOS 15+: on a Mac, `flutter build ios --release --no-codesign`, then `flutter build ios --simulator --debug --no-codesign`. The first produces an **unsigned device app** requiring Apple Developer signing/provisioning before physical-device installation. The simulator app is a separate build; it cannot be installed on an iPhone. Open `ios/Runner.xcworkspace` to configure a team when signing credentials are available.
+- iOS 15+: on a Mac, use `flutter build ios --release --no-codesign` for an **unsigned device app** that requires Apple Developer signing and provisioning before physical-device installation. Use `flutter build ios --simulator --debug` for the simulator app. Keep simulator signing enabled so the app can access the Keychain. Open `ios/Runner.xcworkspace` to configure a team for physical-device builds.
 
 The **Android and iOS builds** GitHub Actions workflow creates a verified test-signed APK and unsigned/simulator app ZIPs, with SHA-256 checksums. It does not publish to Google Play, TestFlight or the App Store.
 
 Android backup/restore of app-private data is disabled because encrypted files without their hardware-protected vault key are not portable. Back up devices using the in-app export. Key loss does not cause existing vault files to be overwritten.
 
 Apache License 2.0. Source and icon license texts are bundled in assets. Flutter includes third-party package notices in its license registry.
+
+## Go Pro
+
+On Google Play, configure Go Pro as a non-consumable one-time product with ID `com.exenreco.labmanager.go_pro` and U.S. price **$9.99**. A verified Go Pro purchase unlocks unlimited devices. Remove Ads has its own product and purchase entitlement.
 
 ## AdMob banners
 

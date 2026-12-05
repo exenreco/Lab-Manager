@@ -1,0 +1,58 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ classes = {};
+ objectVersion = 56;
+ objects = {
+  000000000000000000000001 = {isa = PBXProject; attributes = {LastUpgradeCheck = 1600;}; buildConfigurationList = 000000000000000000000002; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; knownRegions = (en, Base); mainGroup = 000000000000000000000003; productRefGroup = 000000000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (000000000000000000000004);};
+  000000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (000000000000000000000005, 00000000000000000000000B); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug;};
+  000000000000000000000003 = {isa = PBXGroup; children = (000000000000000000000007, 00000000000000000000000D); sourceTree = "<group>";};
+  000000000000000000000004 = {isa = PBXNativeTarget; buildConfigurationList = 000000000000000000000008; buildPhases = (00000000000000000000000A, 00000000000000000000000F); buildRules = (); dependencies = (); name = LabManager; productName = "Lab Manager"; productReference = 000000000000000000000007; productType = "com.apple.product-type.application";};
+  000000000000000000000005 = {isa = XCBuildConfiguration; buildSettings = { SDKROOT = macosx; }; name = Debug;};
+  000000000000000000000007 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = "Lab Manager.app"; sourceTree = BUILT_PRODUCTS_DIR;};
+  000000000000000000000008 = {isa = XCConfigurationList; buildConfigurations = (000000000000000000000009, 00000000000000000000000C); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug;};
+  000000000000000000000009 = {isa = XCBuildConfiguration; buildSettings = {
+   CODE_SIGN_STYLE = Automatic;
+   ALWAYS_SEARCH_USER_PATHS = NO;
+   ENABLE_USER_SCRIPT_SANDBOXING = YES;
+   GENERATE_INFOPLIST_FILE = YES;
+   INFOPLIST_FILE = Info.plist;
+   INFOPLIST_KEY_CFBundleDisplayName = "Lab Manager";
+   MACOSX_DEPLOYMENT_TARGET = 12.0;
+   MARKETING_VERSION = 1.0.0;
+   CURRENT_PROJECT_VERSION = 1;
+   PRODUCT_BUNDLE_IDENTIFIER = com.exenreco.labmanager.mobile;
+   PRODUCT_NAME = "Lab Manager";
+   EXECUTABLE_NAME = lab-manager;
+   LAB_MANAGER_BINARY = "$(SRCROOT)/../../target/debug/lab-manager";
+   PROVISIONING_PROFILE_REQUIRED = YES;
+   REGISTER_APP_GROUPS = NO;
+  }; name = Debug;};
+  00000000000000000000000A = {isa = PBXShellScriptBuildPhase; buildActionMask = 2147483647; files = (); inputPaths = ("$(LAB_MANAGER_BINARY)"); outputPaths = ("$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)"); runOnlyForDeploymentPostprocessing = 0; shellPath = /bin/sh; shellScript = "set -e\nmkdir -p \"$TARGET_BUILD_DIR/$(dirname \"$EXECUTABLE_PATH\")\"\ncp \"$LAB_MANAGER_BINARY\" \"$TARGET_BUILD_DIR/$EXECUTABLE_PATH\"\n";};
+  00000000000000000000000B = {isa = XCBuildConfiguration; buildSettings = { SDKROOT = macosx; }; name = Release;};
+  00000000000000000000000C = {isa = XCBuildConfiguration; buildSettings = {
+   CODE_SIGN_STYLE = Automatic;
+   CODE_SIGN_ENTITLEMENTS = LabManager.entitlements;
+   ENABLE_APP_SANDBOX = YES;
+   ENABLE_HARDENED_RUNTIME = YES;
+   ALWAYS_SEARCH_USER_PATHS = NO;
+   ENABLE_USER_SCRIPT_SANDBOXING = YES;
+   GENERATE_INFOPLIST_FILE = YES;
+   INFOPLIST_FILE = Info.plist;
+   INFOPLIST_KEY_CFBundleDisplayName = "Lab Manager";
+   MACOSX_DEPLOYMENT_TARGET = 12.0;
+   MARKETING_VERSION = 1.0.0;
+   CURRENT_PROJECT_VERSION = 1;
+   PRODUCT_BUNDLE_IDENTIFIER = com.exenreco.labmanager.mobile;
+   PRODUCT_NAME = "Lab Manager";
+   EXECUTABLE_NAME = lab-manager;
+   LAB_MANAGER_BINARY = "$(SRCROOT)/../../target/release/lab-manager";
+   PROVISIONING_PROFILE_REQUIRED = YES;
+   REGISTER_APP_GROUPS = NO;
+  }; name = Release;};
+  00000000000000000000000D = {isa = PBXFileReference; lastKnownFileType = image.icns; path = ../../assets/app-icon.icns; sourceTree = SOURCE_ROOT;};
+  00000000000000000000000E = {isa = PBXBuildFile; fileRef = 00000000000000000000000D;};
+  00000000000000000000000F = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (00000000000000000000000E); runOnlyForDeploymentPostprocessing = 0;};
+ };
+ rootObject = 000000000000000000000001;
+}

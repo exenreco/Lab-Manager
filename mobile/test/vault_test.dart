@@ -1,12 +1,14 @@
 import 'dart:io';
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:lab_manager_mobile/device.dart';
 import 'package:lab_manager_mobile/biometrics.dart';
 import 'package:lab_manager_mobile/vault.dart';
 import 'package:lab_manager_mobile/host_metrics.dart';
+import 'package:lab_manager_mobile/transfer.dart';
 
 class FakeBiometrics implements BiometricGate {
   bool supported = true, accepted = true;
@@ -23,6 +25,54 @@ class FakeBiometrics implements BiometricGate {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    test(
+      '$platform vault enforces free limits on saves and backup imports',
+      () async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        FlutterSecureStorage.setMockInitialValues({});
+        final root = await Directory.systemTemp.createTemp('lab-mobile-pro-');
+        var hasPro = false;
+        final vault = LocalVault(
+          directory: () async => root,
+          hasGoPro: () => hasPro,
+        );
+        addTearDown(() async {
+          vault.dispose();
+          await root.delete(recursive: true);
+        });
+        await vault.load();
+        await vault.register(
+          'alice',
+          'alice correct password',
+          [0, 1],
+          ['school name', 'first nickname'],
+          false,
+          0,
+        );
+        final devices = List.generate(
+          7,
+          (i) => Device.create('192.0.2.${i + 1}'),
+        );
+        await vault.saveDevices(devices.take(5).toList());
+        await expectLater(vault.saveDevices(devices), throwsFormatException);
+        final backup = BackupData(devices, {}, {});
+        await expectLater(vault.importBackup(backup), throwsFormatException);
+        expect(vault.devices.length, 5);
+        hasPro = true;
+        await vault.importBackup(backup);
+        expect(vault.devices.length, 7);
+        hasPro = false;
+        await vault.saveDevices(devices);
+        await expectLater(
+          vault.saveDevices([...devices, Device.create('192.0.2.8')]),
+          throwsFormatException,
+        );
+        expect(vault.devices.length, 7);
+      },
+    );
+  }
   test(
     'Registration and password sign-in can enroll biometrics securely',
     () async {

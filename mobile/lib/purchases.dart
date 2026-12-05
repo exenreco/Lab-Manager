@@ -10,6 +10,12 @@ import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
 
 const removeAdsProductId = 'com.exenreco.labmanager.remove_ads';
+const goProProductId = 'com.exenreco.labmanager.go_pro';
+
+bool get supportsGoPro =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.android);
 
 abstract class BillingBackend {
   Stream<List<PurchaseDetails>> get updates;
@@ -27,9 +33,14 @@ abstract class BillingBackend {
 /// Android verifies Play's signed JSON with the app's public licensing key.
 /// iOS reads only StoreKit 2's native verified, current entitlements.
 class NativeBilling implements BillingBackend {
+  NativeBilling([this.productId = removeAdsProductId]);
+
+  final String productId;
   final InAppPurchase store = InAppPurchase.instance;
   static const channel = MethodChannel('lab_manager/purchases');
-  static const cacheKey = 'lab_manager.play.remove_ads.signed.v1';
+  String get cacheKey => productId == goProProductId
+      ? 'lab_manager.play.go_pro.signed.v1'
+      : 'lab_manager.play.remove_ads.signed.v1';
   static const secure = FlutterSecureStorage();
   bool get android => defaultTargetPlatform == TargetPlatform.android;
   @override
@@ -38,15 +49,14 @@ class NativeBilling implements BillingBackend {
   Future<bool> available() => store.isAvailable();
   @override
   Future<ProductDetails?> product() async {
-    final response = await store.queryProductDetails({removeAdsProductId});
+    final response = await store.queryProductDetails({productId});
     if (response.error != null) throw StateError('Store products unavailable.');
-    return response.productDetails
-        .where((p) => p.id == removeAdsProductId)
-        .firstOrNull;
+    return response.productDetails.where((p) => p.id == productId).firstOrNull;
   }
 
   Future<bool> _verifyPlay(String data, String signature) async =>
       await channel.invokeMethod<bool>('verifyPlayPurchase', {
+        'productId': productId,
         'data': data,
         'signature': signature,
       }) ==
@@ -72,14 +82,14 @@ class NativeBilling implements BillingBackend {
     final transactions = await SK2Transaction.currentEntitlements();
     return transactions.any(
       (t) =>
-          t.productId == removeAdsProductId &&
+          t.productId == productId &&
           (purchaseId == null || t.id == purchaseId),
     );
   }
 
   @override
   Future<bool> verify(PurchaseDetails purchase) async {
-    if (purchase.productID != removeAdsProductId ||
+    if (purchase.productID != productId ||
         (purchase.status != PurchaseStatus.purchased &&
             purchase.status != PurchaseStatus.restored)) {
       return false;
@@ -110,7 +120,7 @@ class NativeBilling implements BillingBackend {
       throw StateError('Ownership check unavailable.');
     }
     for (final purchase in response.pastPurchases) {
-      if (purchase.productID == removeAdsProductId && await verify(purchase)) {
+      if (purchase.productID == productId && await verify(purchase)) {
         if (purchase.pendingCompletePurchase) {
           try {
             await complete(purchase);
@@ -139,13 +149,25 @@ class NativeBilling implements BillingBackend {
 
 class PurchasesController extends ChangeNotifier with WidgetsBindingObserver {
   static final instance = PurchasesController(NativeBilling.new);
+  static final goPro = PurchasesController(
+    () => NativeBilling(goProProductId),
+    productId: goProProductId,
+  );
   final BillingBackend Function() createBackend;
+  final String productId;
+  bool get isProProduct => productId == goProProductId;
+  String get productName => isProProduct ? 'Go Pro' : 'Remove Ads';
+  String get _ownedMessage =>
+      isProProduct ? 'Go Pro is active.' : 'Ads are removed.';
   late final BillingBackend backend = createBackend();
-  PurchasesController(this.createBackend);
+  PurchasesController(
+    this.createBackend, {
+    this.productId = removeAdsProductId,
+  });
   bool owned = false, available = false, loading = false;
   bool purchasing = false, restoring = false, pending = false;
   ProductDetails? product;
-  String status = 'Connect to the store to check Remove Ads.';
+  late String status = 'Connect to the store to check $productName.';
   StreamSubscription<List<PurchaseDetails>>? _subscription;
   Future<void>? _startup;
   Future<void> _events = Future.value();
@@ -192,7 +214,7 @@ class PurchasesController extends ChangeNotifier with WidgetsBindingObserver {
       );
       if (!available) {
         status = owned
-            ? 'Ads are removed.'
+            ? _ownedMessage
             : 'Store unavailable. Try again from a store-installed build.';
         return;
       }
@@ -203,13 +225,13 @@ class PurchasesController extends ChangeNotifier with WidgetsBindingObserver {
       if (revision == _revision && !_disposed) owned = current;
       product = await backend.product().timeout(const Duration(seconds: 15));
       status = owned
-          ? 'Ads are removed.'
+          ? _ownedMessage
           : product == null
-          ? 'Remove Ads is not yet available in this store.'
+          ? '$productName is not yet available in this store.'
           : 'One-time purchase. No subscription.';
     } catch (_) {
       status = owned
-          ? 'Ads are removed. Store check unavailable.'
+          ? '$_ownedMessage Store check unavailable.'
           : 'Unable to check the store. Please try again.';
     } finally {
       loading = false;
@@ -248,8 +270,8 @@ class PurchasesController extends ChangeNotifier with WidgetsBindingObserver {
       );
       if (revision == _revision) owned = current;
       status = owned
-          ? 'Purchase restored. Ads are removed.'
-          : 'No Remove Ads purchase was found for this store account.';
+          ? 'Purchase restored. $_ownedMessage'
+          : 'No $productName purchase was found for this store account.';
     } catch (_) {
       status =
           'Restore could not complete. Check your store account and try again.';
@@ -261,12 +283,13 @@ class PurchasesController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _handle(List<PurchaseDetails> updates) async {
     for (final purchase in updates) {
-      if (_disposed || purchase.productID != removeAdsProductId) continue;
+      if (_disposed || purchase.productID != productId) continue;
       switch (purchase.status) {
         case PurchaseStatus.pending:
           purchasing = false;
           pending = true;
-          status = 'Purchase pending. Ads remain until payment is approved.';
+          status =
+              'Purchase pending. Access changes after payment is approved.';
         case PurchaseStatus.canceled:
           purchasing = pending = false;
           status = 'Purchase canceled. You have not been charged.';
@@ -283,14 +306,14 @@ class PurchasesController extends ChangeNotifier with WidgetsBindingObserver {
             if (_disposed) return;
             owned = true;
             _revision++;
-            _notify(); // Removes all mounted banners immediately.
+            _notify();
             if (purchase.pendingCompletePurchase) {
               await backend.complete(purchase);
             }
-            status = 'Ads are removed. Thank you!';
+            status = '$_ownedMessage Thank you!';
           } catch (_) {
             status = owned
-                ? 'Ads are removed. Purchase confirmation will retry when the store reconnects.'
+                ? '$_ownedMessage Purchase confirmation will retry when the store reconnects.'
                 : 'Purchase verification unavailable. Try Restore purchases.';
           } finally {
             purchasing = pending = false;

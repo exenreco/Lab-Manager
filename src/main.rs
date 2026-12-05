@@ -14,6 +14,8 @@ mod design;
 mod device_settings;
 mod discovery_screen;
 mod frosted_popup;
+#[cfg(any(target_os = "macos", windows))]
+mod go_pro;
 mod help_menu;
 mod monitoring_page;
 mod monitoring_selector;
@@ -29,6 +31,20 @@ mod terminal_search;
 mod ui_tests;
 mod update_panel;
 mod walkthrough;
+
+const FREE_DEVICE_LIMIT: usize = 5;
+
+fn check_device_limit(current: usize, proposed: usize, has_pro: bool) -> Result<(), String> {
+    if cfg!(any(target_os = "macos", windows))
+        && !has_pro
+        && proposed > current.max(FREE_DEVICE_LIMIT)
+    {
+        return Err(format!(
+            "The free plan allows {FREE_DEVICE_LIMIT} devices. Go Pro allows unlimited devices."
+        ));
+    }
+    Ok(())
+}
 
 #[derive(Clone, Copy, PartialEq)]
 enum Page {
@@ -103,6 +119,8 @@ struct LabManager {
     discovery: discovery_screen::DiscoveryScreen,
     backup: backup_ui::BackupUi,
     updates: update_panel::UpdatePanel,
+    #[cfg(any(target_os = "macos", windows))]
+    go_pro: go_pro::GoPro,
     tour: walkthrough::Tour,
 }
 
@@ -134,6 +152,8 @@ impl LabManager {
             discovery: discovery_screen::DiscoveryScreen::default(),
             backup: Default::default(),
             updates: Default::default(),
+            #[cfg(any(target_os = "macos", windows))]
+            go_pro: Default::default(),
             tour: Default::default(),
             page: Page::Devices,
             server_form: ServerForm::default(),
@@ -493,9 +513,24 @@ impl LabManager {
         }
     }
 
+    fn has_pro(&self) -> bool {
+        #[cfg(any(target_os = "macos", windows))]
+        {
+            self.go_pro.owned
+        }
+        #[cfg(not(any(target_os = "macos", windows)))]
+        {
+            false
+        }
+    }
+
     fn persist(&mut self, servers: Vec<Server>, notice: &str) -> bool {
         if !self.writable {
             self.notify("Saving is disabled because the inventory could not be loaded.".into());
+            return false;
+        }
+        if let Err(error) = check_device_limit(self.servers.len(), servers.len(), self.has_pro()) {
+            self.notify(error);
             return false;
         }
         match self
@@ -526,10 +561,12 @@ impl LabManager {
         let Some(store) = &self.store else {
             return;
         };
-        match self
-            .history
-            .restore(&self.servers, redo, |servers| store.save(servers))
-        {
+        let current_count = self.servers.len();
+        let has_pro = self.has_pro();
+        match self.history.restore(&self.servers, redo, |servers| {
+            check_device_limit(current_count, servers.len(), has_pro)?;
+            store.save(servers)
+        }) {
             Ok(Some(servers)) => {
                 self.servers = servers;
                 self.editor = None;
@@ -955,13 +992,21 @@ impl LabManager {
             .exact_width(width)
             .resizable(false)
             .show_separator_line(false)
-            .frame(egui::Frame::new().fill(design::BLACK))
+            .frame(
+                egui::Frame::new()
+                    .fill(design::BLACK)
+                    .corner_radius(egui::CornerRadius {
+                        sw: MAC_LEFT_CORNER_RADIUS,
+                        ..Default::default()
+                    }),
+            )
             .show(ctx, |ui| {
                 let visible = ui.max_rect();
                 {
+                    let top_padding = if cfg!(target_os = "macos") { 0.0 } else { 16.0 };
                     let rect = egui::Rect::from_min_size(
-                        visible.min + Vec2::new(12.0, 16.0),
-                        Vec2::new(206.0, (visible.height() - 32.0).max(0.0)),
+                        visible.min + Vec2::new(12.0, top_padding),
+                        Vec2::new(206.0, (visible.height() - top_padding - 16.0).max(0.0)),
                     );
                     let mut child = ui.new_child(
                         egui::UiBuilder::new()
@@ -1033,6 +1078,7 @@ impl LabManager {
 
     fn toolbar(&mut self, ctx: &egui::Context) {
         let mut profile_action = profile_ui::ProfileAction::None;
+        let toolbar_left = ctx.available_rect().left();
         egui::TopBottomPanel::top("browser_toolbar")
             .exact_height(lab_manager::frosted_modal::TITLE_BAR_HEIGHT)
             .show_separator_line(false)
@@ -1049,14 +1095,6 @@ impl LabManager {
             )
             .show(ctx, |ui| {
                 let rect = ui.available_rect_before_wrap();
-                // Paint only: no label widget or hit target can cover the drag surface.
-                ui.painter().text(
-                    egui::pos2(ctx.screen_rect().center().x, rect.center().y),
-                    egui::Align2::CENTER_CENTER,
-                    format!("{} / {}", self.page.section(), self.page.title()),
-                    egui::FontId::proportional(12.0),
-                    Color32::from_gray(175),
-                );
                 let (_, drag) = ui.allocate_exact_size(rect.size(), egui::Sense::click_and_drag());
                 let maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
                 if drag.double_clicked() {
@@ -1066,17 +1104,76 @@ impl LabManager {
                 }
                 let signed_in = self.auth.signed_in.is_some();
                 let profile_width = 32.0;
-                let dock_width = if signed_in {
-                    276.0 + profile_width + 4.0
-                } else {
-                    120.0
+                let macos = cfg!(target_os = "macos");
+                let dock_width = match (macos, signed_in) {
+                    (true, true) => 168.0 + profile_width + 4.0,
+                    (true, false) => 0.0,
+                    (false, true) => 276.0 + profile_width + 4.0,
+                    (false, false) => 120.0,
                 };
                 let screen = ctx.screen_rect();
                 let dock_rect = egui::Rect::from_min_size(
                     egui::pos2(screen.right() - dock_width, screen.top()),
                     Vec2::new(dock_width, 44.0),
                 );
-                action_dock::paint_top_toolbar(ui, dock_rect);
+                ui.painter().text(
+                    egui::pos2(screen.center().x, rect.center().y),
+                    egui::Align2::CENTER_CENTER,
+                    format!("{} / {}", self.page.section(), self.page.title()),
+                    egui::FontId::proportional(12.0),
+                    Color32::from_gray(175),
+                );
+                let window_controls = |ui: &mut egui::Ui, order| {
+                    for kind in order {
+                        if design::window_control(ui, kind, maximized).clicked() {
+                            ctx.send_viewport_cmd(match kind {
+                                0 => egui::ViewportCommand::Minimized(true),
+                                1 => egui::ViewportCommand::Maximized(!maximized),
+                                _ => egui::ViewportCommand::Close,
+                            });
+                        }
+                    }
+                };
+                if macos {
+                    let left_dock = egui::Rect::from_min_size(
+                        egui::pos2(toolbar_left, screen.top()),
+                        Vec2::new(120.0, lab_manager::frosted_modal::TITLE_BAR_HEIGHT),
+                    );
+                    action_dock::paint_top_toolbar(
+                        ui,
+                        left_dock,
+                        egui::CornerRadius {
+                            ne: 22,
+                            se: 22,
+                            ..Default::default()
+                        },
+                    );
+                    let mut window_buttons = ui.new_child(
+                        egui::UiBuilder::new()
+                            .id_salt("mac_window_controls")
+                            .max_rect(left_dock.shrink2(Vec2::new(8.0, 8.0)))
+                            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+                    );
+                    window_buttons.set_clip_rect(screen.intersect(left_dock));
+                    window_buttons.spacing_mut().item_spacing.x = 4.0;
+                    window_controls(&mut window_buttons, [2, 0, 1]);
+                }
+                if dock_width == 0.0 {
+                    return;
+                }
+                action_dock::paint_top_toolbar(
+                    ui,
+                    dock_rect,
+                    if macos {
+                        egui::CornerRadius::ZERO
+                    } else {
+                        egui::CornerRadius {
+                            nw: 22,
+                            sw: 22,
+                            ..Default::default()
+                        }
+                    },
+                );
                 let mut controls = ui.new_child(
                     egui::UiBuilder::new()
                         .id_salt("toolbar_controls")
@@ -1089,21 +1186,13 @@ impl LabManager {
                 );
                 controls.set_clip_rect(ui.clip_rect().union(dock_rect).intersect(screen));
                 controls.spacing_mut().item_spacing.x = 4.0;
-                for kind in if cfg!(target_os = "macos") {
-                    [2, 0, 1]
-                } else {
-                    [2, 1, 0]
-                } {
-                    if design::window_control(&mut controls, kind, maximized).clicked() {
-                        ctx.send_viewport_cmd(match kind {
-                            0 => egui::ViewportCommand::Minimized(true),
-                            1 => egui::ViewportCommand::Maximized(!maximized),
-                            _ => egui::ViewportCommand::Close,
-                        });
-                    }
+                if !macos {
+                    window_controls(&mut controls, [2, 1, 0]);
                 }
                 if self.auth.signed_in.is_some() {
-                    action_dock::separator(&mut controls);
+                    if !macos {
+                        action_dock::separator(&mut controls);
+                    }
                     if let Some(username) = &self.auth.signed_in {
                         profile_action = profile_ui::menu(
                             &mut controls,
@@ -1235,7 +1324,9 @@ impl LabManager {
                         ui.add_space(12.0);
                         ui.hyperlink_to("View project on GitHub", "https://github.com/exenreco/Lab-Manager");
                         ui.add_space(16.0);
-                        self.updates.show(ui, &self.data_root);
+                        if !cfg!(all(target_os = "macos", feature = "mac-app-store")) {
+                            self.updates.show(ui, &self.data_root);
+                        }
                     });
                     ui.add_space(16.0);
                     if let Some(root) = self.store.as_ref().and_then(|store| store.path.parent()) {
@@ -1245,6 +1336,11 @@ impl LabManager {
                                 (self.auth.signed_in.as_deref().unwrap_or(""), self.auth.profile.avatar),
                             );
                         });
+                        ui.add_space(16.0);
+                    }
+                    #[cfg(any(target_os = "macos", windows))]
+                    {
+                        design::settings_card(ui, |ui| self.go_pro.show(ui));
                         ui.add_space(16.0);
                     }
                     design::settings_card(ui, |ui| {
@@ -1374,18 +1470,37 @@ impl LabManager {
     }
 }
 
+const MAC_LEFT_CORNER_RADIUS: u8 = if cfg!(target_os = "macos") { 28 } else { 0 };
+
 impl eframe::App for LabManager {
     fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] {
+        if cfg!(target_os = "macos") {
+            return [0.0; 4];
+        }
         design::BLACK.to_normalized_gamma_f32()
     }
-    fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         ctx.data_mut(|d| d.remove::<egui::Rect>(egui::Id::new("settings_scrollbar_bounds")));
-        self.updates.tick(ctx, &self.data_root);
+        if !cfg!(all(target_os = "macos", feature = "mac-app-store")) {
+            self.updates.tick(ctx, &self.data_root);
+        }
+        #[cfg(windows)]
+        self.go_pro.set_window(_frame);
+        #[cfg(any(target_os = "macos", windows))]
+        self.go_pro.tick(ctx);
         if self.auth.signed_in.is_none() {
             self.toolbar(ctx);
             egui::TopBottomPanel::bottom("signed_out_footer")
                 .show_separator_line(false)
-                .frame(egui::Frame::new().fill(design::FOOTER).inner_margin(12.0))
+                .frame(
+                    egui::Frame::new()
+                        .fill(design::FOOTER)
+                        .corner_radius(egui::CornerRadius {
+                            sw: MAC_LEFT_CORNER_RADIUS,
+                            ..Default::default()
+                        })
+                        .inner_margin(12.0),
+                )
                 .show(ctx, |ui| {
                     ui.small("Local account · encrypted on this computer");
                 });
@@ -1579,13 +1694,21 @@ impl eframe::App for LabManager {
                 .and_then(|store| store.path.parent())
                 .map(|path| path.to_owned())
         {
-            let result = lab_manager::backup::restore(
-                &root,
-                &backup,
-                &self.servers,
-                &self.monitoring.database,
-                replace,
-            );
+            let mut restored_ips: std::collections::HashSet<_> =
+                backup.devices.iter().map(|device| device.ip).collect();
+            if !replace {
+                restored_ips.extend(self.servers.iter().map(|device| device.ip));
+            }
+            let result = check_device_limit(self.servers.len(), restored_ips.len(), self.has_pro())
+                .and_then(|()| {
+                    lab_manager::backup::restore(
+                        &root,
+                        &backup,
+                        &self.servers,
+                        &self.monitoring.database,
+                        replace,
+                    )
+                });
             match result {
                 Ok((servers, database)) => {
                     self.terminal.clear();
