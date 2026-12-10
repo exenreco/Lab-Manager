@@ -57,7 +57,6 @@ class LabManagerMobile extends StatefulWidget {
 
 class _LabManagerMobileState extends State<LabManagerMobile> {
   late final LocalVault vault = widget.vault ?? LocalVault();
-  LocalVault? _demoVault;
   String? _error;
   @override
   void initState() {
@@ -80,9 +79,8 @@ class _LabManagerMobileState extends State<LabManagerMobile> {
     }
   }
 
-  void _purchaseChanged() => AdsController.instance.setRemoved(
-    _demoVault != null || PurchasesController.instance.owned,
-  );
+  void _purchaseChanged() =>
+      AdsController.instance.setRemoved(PurchasesController.instance.owned);
 
   void _changed() {
     if (mounted) setState(() {});
@@ -100,7 +98,6 @@ class _LabManagerMobileState extends State<LabManagerMobile> {
   void dispose() {
     vault.removeListener(_changed);
     PurchasesController.instance.removeListener(_purchaseChanged);
-    _demoVault?.dispose();
     if (widget.vault == null) vault.dispose();
     super.dispose();
   }
@@ -118,21 +115,7 @@ class _LabManagerMobileState extends State<LabManagerMobile> {
       overscroll: false,
       physics: const ClampingScrollPhysics(),
     ),
-    home: _demoVault != null
-        ? Workspace(
-            _demoVault!,
-            onExitDemo: () {
-              final old = _demoVault;
-              setState(() => _demoVault = null);
-              AdsController.instance.setRemoved(
-                _demoVault != null || PurchasesController.instance.owned,
-              );
-              WidgetsBinding.instance.addPostFrameCallback(
-                (_) => old?.dispose(),
-              );
-            },
-          )
-        : _error != null
+    home: _error != null
         ? Scaffold(
             body: Center(
               child: Padding(
@@ -161,13 +144,7 @@ class _LabManagerMobileState extends State<LabManagerMobile> {
         : !vault.ready
         ? const MobileLaunchScreen()
         : vault.username == null
-        ? AuthPage(
-            vault,
-            onDemo: () {
-              AdsController.instance.setRemoved(true);
-              setState(() => _demoVault = LocalVault.demo());
-            },
-          )
+        ? AuthPage(vault)
         : Workspace(vault, key: ValueKey(vault.username)),
   );
 }
@@ -180,8 +157,7 @@ class Notice {
 
 class Workspace extends StatefulWidget {
   final LocalVault vault;
-  final VoidCallback? onExitDemo;
-  const Workspace(this.vault, {super.key, this.onExitDemo});
+  const Workspace(this.vault, {super.key});
   @override
   State<Workspace> createState() => _WorkspaceState();
 }
@@ -192,17 +168,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   );
   late final HealthMonitor health = HealthMonitor(
     () => widget.vault.devices,
-    collect: widget.vault.isDemo
-        ? (_) async => const HostMetrics({
-            'cpu': 27,
-            'memory': 44,
-            'disk': 38,
-            'uptime': 86400,
-          })
-        : hostMetrics.collect,
-    probe: widget.vault.isDemo
-        ? (ip, port) async => ip != "192.0.2.40"
-        : reachable,
+    collect: hostMetrics.collect,
     cancelCollectors: hostMetrics.cancel,
   );
   late final TerminalHub terminals = TerminalHub(widget.vault);
@@ -230,29 +196,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
         );
       }
     };
-    if (widget.vault.isDemo) {
-      for (final device in widget.vault.devices) {
-        final samples = List.generate(
-          24,
-          (i) => HealthSample(
-            device.ip != '192.0.2.40',
-            device.ip != '192.0.2.40',
-            8 + i % 6,
-            checked: DateTime.now().subtract(Duration(minutes: 24 - i)),
-            metrics: HostMetrics({
-              'cpu': 18 + (i % 8) * 3.0,
-              'memory': 42 + i % 6.0,
-              'disk': 38,
-              'uptime': 86400,
-            }),
-          ),
-        );
-        health.history[device.ip] = samples;
-        health.latest[device.ip] = samples.last;
-      }
-    } else {
-      health.start();
-    }
+    health.start();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted && widget.vault.needsWalkthrough) unawaited(walkthrough());
     });
@@ -293,13 +237,6 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   }
 
   Future<void> scanNetwork() async {
-    if (widget.vault.isDemo) {
-      message(
-        context,
-        'Offline demo: sign in to use live connections or imports.',
-      );
-      return;
-    }
     await showPanel<void>(
       context,
       DiscoveryPanel(
@@ -332,13 +269,6 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   }
 
   Future<void> importQr() async {
-    if (widget.vault.isDemo) {
-      message(
-        context,
-        'Offline demo: sign in to use live connections or imports.',
-      );
-      return;
-    }
     final imported = await Navigator.push<MobileImport>(
       context,
       MaterialPageRoute(builder: (_) => const ScanPage()),
@@ -354,13 +284,6 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   }
 
   Future<void> action(Device device, String action) async {
-    if (widget.vault.isDemo && ['ssh', 'command', 'browser'].contains(action)) {
-      message(
-        context,
-        'Offline demo: sample devices do not accept connections. Sign in to connect to your devices.',
-      );
-      return;
-    }
     try {
       if (action == 'browser' &&
           !await launchUrl(device.url, mode: LaunchMode.externalApplication)) {
@@ -398,13 +321,6 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   }
 
   Future<void> addTerminal() async {
-    if (widget.vault.isDemo) {
-      message(
-        context,
-        'Offline demo: sign in to use live connections or imports.',
-      );
-      return;
-    }
     final device = await showPanel<Device>(
       context,
       DeviceSearch(widget.vault.devices, health),
@@ -431,10 +347,6 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   }
 
   Future<void> profile() async {
-    if (widget.vault.isDemo) {
-      widget.onExitDemo?.call();
-      return;
-    }
     final guided = _tour.expects('profile');
     if (guided) _tour.pause();
     await showPanel<void>(
@@ -541,31 +453,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
               Expanded(
                 child: Scaffold(
                   extendBody: !desktop,
-
                   appBar: AppBar(
-                    bottom: widget.vault.isDemo
-                        ? PreferredSize(
-                            preferredSize: const Size.fromHeight(40),
-                            child: Row(
-                              children: [
-                                const SizedBox(width: 16),
-                                const Expanded(
-                                  child: Text(
-                                    "Offline demo · Sample data",
-                                    style: TextStyle(
-                                      color: green,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                                TextButton(
-                                  onPressed: widget.onExitDemo,
-                                  child: const Text("Exit demo"),
-                                ),
-                              ],
-                            ),
-                          )
-                        : null,
                     toolbarHeight: desktop ? 44 : null,
                     centerTitle: desktop,
                     title: desktop
@@ -667,14 +555,11 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                             action: action,
                           ),
                           2 => TerminalPage(hub: terminals, add: addTerminal),
-                          _ => AbsorbPointer(
-                            absorbing: widget.vault.isDemo,
-                            child: SettingsPage(
-                              vault: widget.vault,
-                              health: health,
-                              importQr: importQr,
-                              notice: notice,
-                            ),
+                          _ => SettingsPage(
+                            vault: widget.vault,
+                            health: health,
+                            importQr: importQr,
+                            notice: notice,
                           ),
                         },
                       ),
