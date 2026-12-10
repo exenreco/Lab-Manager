@@ -5,7 +5,8 @@ import 'ui.dart';
 
 class AuthPage extends StatefulWidget {
   final LocalVault vault;
-  const AuthPage(this.vault, {super.key});
+  final VoidCallback? onDemo;
+  const AuthPage(this.vault, {super.key, this.onDemo});
   @override
   State<AuthPage> createState() => _AuthPageState();
 }
@@ -357,6 +358,12 @@ class _AuthPageState extends State<AuthPage> {
                               }),
                       ),
                     ),
+                    if (widget.onDemo != null)
+                      TextButton.icon(
+                        onPressed: _busy ? null : widget.onDemo,
+                        icon: const Glyph('monitor'),
+                        label: const Text('Explore offline demo'),
+                      ),
                     if (_mode == 0 &&
                         widget.vault.biometricEnabledFor(_user.text)) ...[
                       const SizedBox(height: 10),

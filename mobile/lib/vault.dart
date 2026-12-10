@@ -83,6 +83,46 @@ class LocalVault extends ChangeNotifier {
        biometrics = biometrics ?? DeviceBiometrics(),
        _hasGoPro = hasGoPro ?? (() => PurchasesController.goPro.owned),
        directory = directory ?? getApplicationSupportDirectory;
+  bool isDemo = false;
+  LocalVault.demo()
+    : secure = const FlutterSecureStorage(),
+      biometrics = DeviceBiometrics(),
+      _hasGoPro = (() => true),
+      directory = getApplicationSupportDirectory {
+    isDemo = true;
+    ready = true;
+    username = 'Demo';
+    _data = {
+      'accounts': {
+        'Demo': {
+          'avatar': 0,
+          'walkthroughVersion': 1,
+          'devices': [
+            Device.create('192.0.2.10').copy({
+              'name': 'Ubuntu server',
+              'icon': 'Ubuntu',
+              'group': 'Home lab',
+            }).data,
+            Device.create('192.0.2.20').copy({
+              'name': 'Proxmox host',
+              'icon': 'Proxmox',
+              'group': 'Home lab',
+            }).data,
+            Device.create('192.0.2.30').copy({
+              'name': 'Network gateway',
+              'icon': 'UniFi',
+              'group': 'Network',
+            }).data,
+            Device.create('192.0.2.40').copy({
+              'name': 'NAS storage',
+              'icon': 'TrueNas',
+              'group': 'Home lab',
+            }).data,
+          ],
+        },
+      },
+    };
+  }
   SecretKey? _key;
   late File _file;
   Map<String, dynamic> _data = {'accounts': <String, dynamic>{}};
@@ -245,6 +285,7 @@ class LocalVault extends ChangeNotifier {
   }
 
   Future<void> _save(Map<String, dynamic> data) async {
+    if (isDemo) return;
     final encrypted = await sealJson(data, _key!);
     final temporary = File('${_file.path}.tmp');
     await temporary.writeAsBytes(encrypted, flush: true);
