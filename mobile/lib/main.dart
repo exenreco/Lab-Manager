@@ -79,10 +79,12 @@ class _LabManagerMobileState extends State<LabManagerMobile> {
     }
   }
 
-  void _purchaseChanged() =>
-      AdsController.instance.setRemoved(PurchasesController.instance.owned);
+  void _purchaseChanged() => AdsController.instance.setRemoved(
+    PurchasesController.instance.owned || vault.reviewerAccess,
+  );
 
   void _changed() {
+    if (AdsController.supported) _purchaseChanged();
     if (mounted) setState(() {});
   }
 

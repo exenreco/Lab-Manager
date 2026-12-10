@@ -171,9 +171,19 @@ class SettingsPage extends StatelessWidget {
           label: const Text('Scan desktop QR'),
         ),
       ]),
-      panel([PurchaseSettings(controller: PurchasesController.instance)]),
+      panel([
+        PurchaseSettings(
+          controller: PurchasesController.instance,
+          reviewerAccess: vault.reviewerAccess,
+        ),
+      ]),
       if (supportsGoPro)
-        panel([PurchaseSettings(controller: PurchasesController.goPro)]),
+        panel([
+          PurchaseSettings(
+            controller: PurchasesController.goPro,
+            reviewerAccess: vault.reviewerAccess,
+          ),
+        ]),
       panel([
         const Text(
           'Security',
@@ -318,7 +328,12 @@ class SettingsPage extends StatelessWidget {
 
 class PurchaseSettings extends StatelessWidget {
   final PurchasesController controller;
-  const PurchaseSettings({super.key, required this.controller});
+  final bool reviewerAccess;
+  const PurchaseSettings({
+    super.key,
+    required this.controller,
+    this.reviewerAccess = false,
+  });
   @override
   Widget build(BuildContext context) {
     final purchases = controller;
@@ -335,7 +350,7 @@ class PurchaseSettings extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  purchases.owned
+                  purchases.owned || reviewerAccess
                       ? (isPro ? 'Go Pro active' : 'Ads removed')
                       : action,
                   style: const TextStyle(
@@ -354,7 +369,12 @@ class PurchaseSettings extends StatelessWidget {
             style: const TextStyle(color: Colors.grey, fontSize: 12),
           ),
           const SizedBox(height: 12),
-          Text(purchases.status, style: const TextStyle(fontSize: 12)),
+          Text(
+            reviewerAccess
+                ? 'Full access for the local reviewer account.'
+                : purchases.status,
+            style: const TextStyle(fontSize: 12),
+          ),
           if (purchases.busy) ...[
             const SizedBox(height: 12),
             const LinearProgressIndicator(),
@@ -364,7 +384,7 @@ class PurchaseSettings extends StatelessWidget {
             spacing: 10,
             runSpacing: 10,
             children: [
-              if (!purchases.owned)
+              if (!purchases.owned && !reviewerAccess)
                 FilledButton.icon(
                   onPressed:
                       !purchases.busy &&

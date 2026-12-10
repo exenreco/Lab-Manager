@@ -10,6 +10,7 @@ import 'device.dart';
 import 'biometrics.dart';
 import 'purchases.dart';
 import 'transfer.dart';
+import 'review_account.dart';
 
 const recoveryQuestions = [
   'First school',
@@ -74,11 +75,13 @@ class LocalVault extends ChangeNotifier {
   final BiometricGate biometrics;
   final Future<Directory> Function() directory;
   final bool Function() _hasGoPro;
+  final bool enableReviewAccount;
   LocalVault({
     FlutterSecureStorage? secure,
     BiometricGate? biometrics,
     Future<Directory> Function()? directory,
     bool Function()? hasGoPro,
+    this.enableReviewAccount = reviewAccountEnabled,
   }) : secure = secure ?? const FlutterSecureStorage(),
        biometrics = biometrics ?? DeviceBiometrics(),
        _hasGoPro = hasGoPro ?? (() => PurchasesController.goPro.owned),
@@ -109,6 +112,10 @@ class LocalVault extends ChangeNotifier {
   int get avatar => username == null ? 0 : account['avatar'] as int? ?? 0;
   bool get hasAccounts => _accounts.isNotEmpty;
   List<String> get usernames => _accounts.keys.toList()..sort();
+  bool get reviewerAccess =>
+      enableReviewAccount &&
+      username == reviewUsername &&
+      account['reviewAccess'] == true;
 
   Future<void> _session(Future<void> Function() operation) {
     final next = _sessionPending.then((_) => operation());
@@ -345,6 +352,39 @@ class LocalVault extends ChangeNotifier {
   }) async {
     final epoch = ++_authEpoch;
     user = user.trim().toLowerCase();
+    // Provision only after verifying the supplied reviewer password. Never
+    // overwrite a registered account or reuse another account's data.
+    if (enableReviewAccount &&
+        user == reviewUsername &&
+        !_accounts.containsKey(user) &&
+        equalHash(
+          await passwordHash(password, base64Decode(reviewSalt)),
+          reviewPasswordHash,
+        )) {
+      if (epoch != _authEpoch) {
+        throw StateError('Your session changed. Please try again.');
+      }
+      await _transaction((accounts) {
+        if (accounts.containsKey(user)) return;
+        accounts[user] = {
+          'salt': reviewSalt,
+          'password': reviewPasswordHash,
+          'questions': <int>[],
+          'answers': <String>[],
+          'avatar': 0,
+          'biometric': false,
+          'walkthroughVersion': 0,
+          'devices': [],
+          'monitoring': {},
+          'icons': {},
+          'trust': {},
+          'credentials': {},
+          'failures': 0,
+          'blocked': 0,
+          'reviewAccess': true,
+        };
+      });
+    }
     final raw = _accounts[user];
     if (raw is! Map) {
       throw const FormatException('Incorrect username or password.');
@@ -426,6 +466,11 @@ class LocalVault extends ChangeNotifier {
     }
     final salt = base64Decode(value['salt'] as String);
     final expected = List<String>.from(value['answers'] as List);
+    if (expected.length != 2) {
+      throw const FormatException(
+        'Recovery is not configured for this account.',
+      );
+    }
     final actual = await Future.wait(
       answers.map((answer) => passwordHash(answer.trim().toLowerCase(), salt)),
     );
@@ -464,7 +509,11 @@ class LocalVault extends ChangeNotifier {
   }
 
   void _checkDeviceLimit(int current, int proposed) {
-    if (supportsGoPro && proposed > current && proposed > 5 && !_hasGoPro()) {
+    if (supportsGoPro &&
+        proposed > current &&
+        proposed > 5 &&
+        !_hasGoPro() &&
+        !reviewerAccess) {
       throw const FormatException(
         'The free plan allows 5 devices. Open Settings → Go Pro for unlimited devices.',
       );

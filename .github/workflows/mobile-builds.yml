@@ -31,8 +31,8 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze --fatal-infos
       - run: flutter test
-      - run: flutter build apk --release --dart-define=LAB_MANAGER_TEST_ADS=true
-      - run: flutter build appbundle --release --dart-define=LAB_MANAGER_TEST_ADS=true
+      - run: flutter build apk --release --dart-define=LAB_MANAGER_TEST_ADS=true --dart-define=LAB_MANAGER_REVIEW_ACCOUNT=true
+      - run: flutter build appbundle --release --dart-define=LAB_MANAGER_TEST_ADS=true --dart-define=LAB_MANAGER_REVIEW_ACCOUNT=true
         env:
           LAB_MANAGER_PLAY_BUNDLE: 'true'
       - name: Verify and package APK

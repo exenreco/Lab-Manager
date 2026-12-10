@@ -55,3 +55,20 @@ References: https://developers.google.com/admob/flutter/quick-start, https://dev
 The Android app detects Chromebook ARC capabilities or `android.hardware.type.pc` through a native platform channel. These devices use desktop navigation with inline labels, a pinned/hover sidebar, a workspace toolbar and footer, labeled collection actions, responsive device tables and right-side editors. Profile, notifications and help open as compact frosted panels. Narrow windows reduce controls and table columns; Actions remain available. Phones and tablets retain their mobile layout. Android ads, consent, the permanent Remove Ads purchase and restore remain active in desktop mode.
 
 The terminal uses hardware keyboard input in desktop mode. For Desktop AVD testing, set `hw.keyboard=yes` in the AVD profile before cold booting; disabling that setting prevents the emulator from forwarding the PC keyboard. Android's window caption supplies minimize/maximize/close. This is the Android app in desktop mode; Android sandbox and foreground monitoring limits still apply.
+
+### Google Play closed-testing reviewer access
+
+The Android preview workflow enables `LAB_MANAGER_REVIEW_ACCOUNT=true`. The
+reviewer signs in through the ordinary password form using the credential stored
+privately in Play Console. Only a PBKDF2 verifier is compiled into the app; the
+password is kept outside source control. A successful first sign-in creates an
+empty, persistent, encrypted local account. It never replaces an existing account
+with the same name or reads another account's devices or credentials. Unlimited
+devices and ad removal apply only while that reviewer account is signed in.
+Deleting it removes its workspace; signing in again starts empty. Recovery
+questions are not configured for this provisioned account. Normal registration,
+biometrics, purchases and account isolation are unchanged.
+
+Production builds must omit `LAB_MANAGER_REVIEW_ACCOUNT`. To verify the private
+release credential locally, run `flutter test --dart-define-from-file=../release-private/play-review/test-defines.json`.
+The define file is ignored and must never be committed or included in an artifact.
