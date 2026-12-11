@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "0.1.0-alpha.3"
+  #define AppVersion "0.1.0-alpha.5"
 #endif
 [Setup]
 AppId={{24890BC1-15A7-46AD-9EC2-FD591EF64316}
@@ -27,7 +27,9 @@ SignedUninstaller=yes
 [Tasks]
 Name: "startup"; Description: "Run Lab Manager when I sign in to Windows"; Flags: unchecked
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
+Name: "openssh"; Description: "Download and install missing Windows OpenSSH Client (internet and administrator approval required)"; Check: NeedsOpenSSH
 [Files]
+Source: "install-prerequisites.ps1"; Flags: dontcopy
 Source: "..\target\release\lab-manager.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\NOTICE"; DestDir: "{app}"; Flags: ignoreversion
@@ -42,6 +44,39 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 [Run]
 Filename: "{app}\lab-manager.exe"; Description: "Launch Lab Manager"; Flags: nowait postinstall skipifsilent
 [Code]
+var
+  PrerequisiteRestart: Boolean;
+
+function NeedsOpenSSH: Boolean;
+begin
+  Result := not FileExists(ExpandConstant('{sys}\OpenSSH\ssh.exe'));
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ExitCode: Integer;
+begin
+  Result := '';
+  if WizardIsTaskSelected('openssh') and NeedsOpenSSH then
+  begin
+    ExtractTemporaryFile('install-prerequisites.ps1');
+    WizardForm.StatusLabel.Caption := 'Downloading and installing Windows OpenSSH Client...';
+    if not ShellExec('runas', ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+      '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{tmp}\install-prerequisites.ps1') + '"',
+      '', SW_HIDE, ewWaitUntilTerminated, ExitCode) then
+      Result := 'OpenSSH installation was cancelled or could not start. Retry, or go back and deselect OpenSSH to continue without SSH support.'
+    else if ExitCode = 3010 then
+      PrerequisiteRestart := True
+    else if ExitCode <> 0 then
+      Result := 'OpenSSH installation failed. Check Windows Update and internet access, then retry, or go back and deselect OpenSSH.';
+  end;
+end;
+
+function NeedRestart: Boolean;
+begin
+  Result := PrerequisiteRestart;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if (CurStep = ssPostInstall) and not WizardIsTaskSelected('startup') then

@@ -8,7 +8,12 @@ pub const MUTED: Color32 = Color32::from_gray(130);
 pub fn settings_heading(ui: &mut egui::Ui, title: &str, icon: &str) {
     ui.horizontal(|ui| {
         let (rect, _) = ui.allocate_exact_size(Vec2::splat(23.0), egui::Sense::hover());
-        lab_manager::svg_icons::paint(ui.painter(), rect, icon, Some(Color32::from_rgb(73, 185, 128)));
+        lab_manager::svg_icons::paint(
+            ui.painter(),
+            rect,
+            icon,
+            Some(Color32::from_rgb(73, 185, 128)),
+        );
         ui.label(RichText::new(title).size(18.0).strong());
     });
 }

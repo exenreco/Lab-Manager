@@ -188,3 +188,7 @@ Command sessions use the same tab strip, terminal controls and embedded terminal
 Windows, macOS and Linux include an interactive guide that highlights the real search field, list/grid toggle, Add Device form, navigation and account menu. It starts once per local account and can be replayed using the route icon in Help. Try each highlighted control or use Previous/Next/Skip. The guide pauses while the Add Device form is open and resumes when it closes. It never inserts sample devices or runs commands automatically. Completion is remembered in that account's local data directory.
 
 Settings scrolls across the full workspace viewport, with its scrollbar at the window's right edge and card width/padding preserved. Dragging the scrollbar does not trigger custom window resizing.
+
+### Windows installer prerequisites
+
+Setup requires acceptance of the displayed terms and offers optional desktop shortcut and sign-in startup tasks. If Windows OpenSSH Client is missing, setup offers to download it through Windows Update with administrator approval. Failed or cancelled prerequisite installation can be retried or deselected; SSH features require the client. Only OpenSSH Client is installed, with no SSH server or firewall changes. Rust dependencies and the static C runtime are bundled, so Git, Rust, or source repositories are not required. Windows Update access (or an organization-configured feature source) is required for the optional download.

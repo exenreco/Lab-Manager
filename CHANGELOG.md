@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.0-alpha.5 — December 10, 2026
+
+### Added
+- Windows installer offers an optional download of missing OpenSSH Client, desktop shortcut, and startup options, with mandatory terms acceptance.
+- Published account-deletion instructions and four genuine Android store screenshots.
+- Persistent, isolated reviewer sign-in for Android closed testing, with account-scoped full feature access.
+
+### Changed
+- Google Play Alpha uses Android version 0.1.0 (3); the closed-testing submission includes privacy, deletion, advertising and reviewer-access declarations.
+- Release packaging derives its version from Cargo.toml and publishes an explicit asset list with matching SHA-256 checksums.
+
+### Security
+- Patched serde_json and url to resolve four RustSec advisories. Remaining informational dependency notices are documented in packaging/SECURITY_REVIEW.md.
+
 ## 0.1.0-alpha.4 — 2026-12-05
 
 - Added Go Pro purchase and restore flows across Apple platforms, Android, and Windows. Go Pro unlocks unlimited devices where available.

@@ -1,16 +1,24 @@
 """Install into an isolated test directory, check startup opt-in/out, uninstall and retain data."""
 from pathlib import Path
 import subprocess
+import tomllib
 import winreg
 
 root = Path(__file__).resolve().parents[1]
 destination = root / 'tools' / 'installer-smoke'
-installer = root / 'dist' / 'Lab-Manager-0.1.0-alpha.3-windows-x64-setup.exe'
+version = tomllib.loads((root / 'Cargo.toml').read_text())['package']['version']
+installer = root / 'dist' / f'Lab-Manager-{version}-windows-x64-setup.exe'
 uninstall_key = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{24890BC1-15A7-46AD-9EC2-FD591EF64316}_is1'
 run_key = r'Software\Microsoft\Windows\CurrentVersion\Run'
 try:
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, uninstall_key):
         raise RuntimeError('An installed copy already exists. Use a clean Windows test user.')
+except FileNotFoundError:
+    pass
+try:
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, run_key) as key:
+        winreg.QueryValueEx(key, 'LabManager')
+        raise RuntimeError('A startup entry already exists. Use a clean Windows test user.')
 except FileNotFoundError:
     pass
 destination.mkdir(parents=True, exist_ok=True)
