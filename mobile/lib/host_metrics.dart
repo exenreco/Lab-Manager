@@ -140,7 +140,7 @@ class HostMetricsCollector {
     }
     if (trusted == null) {
       throw StateError(
-        'Open SSH shell once to verify and trust this device’s fingerprint.',
+        'Tap Refresh checks in Monitoring to verify the SSH fingerprint.',
       );
     }
     final socket = await SSHSocket.connect(
@@ -177,7 +177,7 @@ class HostMetricsCollector {
               vault.trusted(endpoint) != trusted ||
               utf8.decode(fingerprint) != trusted) {
             throw StateError(
-              'SSH host key changed or collection cancelled. Verify the device in SSH shell.',
+              'SSH host key changed or collection cancelled. Check the device identity before resetting trust in Settings.',
             );
           }
           return true;

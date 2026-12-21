@@ -95,6 +95,17 @@ pub fn probe_with_credentials(
             }
         }
     }
+    // A declined host prompt must not repeat for each Docker/systemd check.
+    let quiet;
+    let config = if config.verify_host && !config.services.is_empty() {
+        quiet = Config {
+            verify_host: false,
+            ..config.clone()
+        };
+        &quiet
+    } else {
+        config
+    };
     for check in config.services.iter().take(8) {
         if cancel.load(Ordering::Relaxed) {
             break;
@@ -239,16 +250,39 @@ pub(crate) fn ssh_output(
             "NumberOfPasswordPrompts=1",
         ]);
     }
+    if config.verify_host {
+        command
+            .env("LAB_MANAGER_VERIFY_HOST", "1")
+            .env(
+                "SSH_ASKPASS",
+                std::env::current_exe().map_err(|e| e.to_string())?,
+            )
+            .env("SSH_ASKPASS_REQUIRE", "force")
+            .env("DISPLAY", "lab-manager")
+            .args(["-o", "FingerprintHash=sha256", "-o", "UpdateHostKeys=no"]);
+        if !password_auth {
+            command.args([
+                "-o",
+                "PasswordAuthentication=no",
+                "-o",
+                "KbdInteractiveAuthentication=no",
+            ]);
+        }
+    }
     command.args([
         "-T",
         "-o",
-        if password_auth {
+        if password_auth || config.verify_host {
             "BatchMode=no"
         } else {
             "BatchMode=yes"
         },
         "-o",
-        "StrictHostKeyChecking=yes",
+        if config.verify_host {
+            "StrictHostKeyChecking=ask"
+        } else {
+            "StrictHostKeyChecking=yes"
+        },
         "-o",
         "ConnectTimeout=5",
         "-o",
@@ -330,6 +364,14 @@ fn bounded_output(mut command: Command, cancel: &AtomicBool) -> Result<String, S
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    let timeout = if command
+        .get_envs()
+        .any(|(key, _)| key == "LAB_MANAGER_VERIFY_HOST")
+    {
+        120
+    } else {
+        12
+    };
     let mut child = command.spawn().map_err(|e| e.to_string())?;
     let stdout = child.stdout.take().ok_or("No process output")?;
     let reader = std::thread::spawn(move || {
@@ -345,7 +387,7 @@ fn bounded_output(mut command: Command, cancel: &AtomicBool) -> Result<String, S
     });
     let start = Instant::now();
     let status = loop {
-        if cancel.load(Ordering::Relaxed) || start.elapsed() > Duration::from_secs(12) {
+        if cancel.load(Ordering::Relaxed) || start.elapsed() > Duration::from_secs(timeout) {
             let _ = child.kill();
             let _ = child.wait();
             let _ = reader.join();
@@ -377,10 +419,12 @@ fn process_error(bytes: &[u8], code: i32) -> String {
     if lower.contains("permission denied") {
         return "Authentication rejected: the SSH username/password or key was not accepted".into();
     }
-    if lower.contains("host key verification failed")
-        || lower.contains("host identification has changed")
-    {
-        return "Host key verification failed. Verify this device through SSH Shell before monitoring".into();
+    if lower.contains("host identification has changed") {
+        return "SSH host key changed. Connection blocked. Verify the device identity before updating its saved key.".into();
+    }
+    if lower.contains("host key verification failed") {
+        return "Host key verification failed. Use Verify SSH host & retry in Monitoring settings"
+            .into();
     }
     let detail: String = text
         .lines()

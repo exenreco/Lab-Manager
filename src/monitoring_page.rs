@@ -563,6 +563,9 @@ fn monitoring_header(
     dock.add_enabled_ui(!monitoring.paused, |ui| {
         if monitoring_action(ui, 0, !servers.is_empty() && !monitoring.busy()).clicked() {
             monitoring.refresh();
+            if let Some(selected) = monitoring.selected.clone() {
+                monitoring.verify_and_refresh(selected);
+            }
         }
         if monitoring_action(ui, 1, !servers.is_empty()).clicked() {
             shell = servers

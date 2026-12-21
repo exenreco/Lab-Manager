@@ -104,8 +104,31 @@ pub fn configure(
         .env("LAB_MANAGER_CREDENTIAL_ENDPOINT", endpoint(server));
     Ok(())
 }
+fn first_contact(prompt: &str) -> bool {
+    prompt.starts_with("The authenticity of host ")
+        && (prompt.contains("key fingerprint is SHA256:")
+            || prompt.contains("key fingerprint is: SHA256:"))
+        && prompt.contains("Are you sure you want to continue connecting")
+}
+
 /// The same executable acts as a hidden OpenSSH askpass helper, before GUI startup.
 pub fn askpass_mode() -> Option<i32> {
+    if std::env::var_os("LAB_MANAGER_VERIFY_HOST").is_some() {
+        let prompt = std::env::args().nth(1).unwrap_or_default();
+        if first_contact(&prompt) {
+            let accepted = rfd::MessageDialog::new()
+                .set_title("Lab Manager — Verify SSH host key")
+                .set_description(format!("{prompt}\n\nCompare this fingerprint with the device administrator before trusting it."))
+                .set_buttons(rfd::MessageButtons::YesNo)
+                .show() == rfd::MessageDialogResult::Yes;
+            println!("{}", if accepted { "yes" } else { "no" });
+            return Some(0);
+        }
+        // Key-only checks must never fall through to GUI startup or supply a password.
+        if std::env::var_os("LAB_MANAGER_ASKPASS").is_none() {
+            return Some(1);
+        }
+    }
     if std::env::var("LAB_MANAGER_ASKPASS").as_deref() != Ok("1") {
         return None;
     }
@@ -132,6 +155,20 @@ pub fn askpass_mode() -> Option<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_first_contact_prompts_can_request_approval() {
+        let prompt = "The authenticity of host 'example' can't be established.\nED25519 key fingerprint is SHA256:test.\nAre you sure you want to continue connecting (yes/no/[fingerprint])?";
+        assert!(first_contact(prompt));
+        assert!(first_contact(&prompt.replace("is SHA256:", "is: SHA256:")));
+        for prompt in [
+            "Password:",
+            "Enter passphrase",
+            "REMOTE HOST IDENTIFICATION HAS CHANGED!",
+            "Are you sure you want to continue connecting",
+        ] {
+            assert!(!first_contact(prompt));
+        }
+    }
     #[test]
     fn passwords_are_encrypted_bound_to_endpoint_and_removable() {
         let root = std::env::temp_dir().join(format!("lab-ssh-credentials-{}", std::process::id()));

@@ -9,6 +9,7 @@ import 'package:xterm/xterm.dart';
 import 'device.dart';
 import 'desktop_mode.dart';
 import 'vault.dart';
+import 'ssh_host_trust.dart';
 import 'ui.dart';
 import 'ads.dart';
 
@@ -121,40 +122,18 @@ class TerminalHub extends ChangeNotifier {
         onPasswordRequest: () => password.isEmpty ? null : password,
         onUserInfoRequest: (request) =>
             List.generate(request.prompts.length, (_) => password),
-        onVerifyHostKey: (type, bytes) async {
-          if (tab.closed ||
-              _disposed ||
-              owner != vault.username ||
-              attempt != tab.generation ||
-              !context.mounted) {
-            return false;
-          }
-          final fingerprint = utf8.decode(bytes);
-          final trusted = vault.trusted(endpoint);
-          if (trusted != null) {
-            if (trusted != fingerprint) {
-              throw StateError(
-                'HOST KEY CHANGED for $endpoint. Connection blocked. Verify the device identity before forgetting its saved key in Settings.',
-              );
-            }
-            return true;
-          }
-          final accepted = await confirm(
-            context,
-            'Verify SSH host key',
-            '$endpoint\n$type\n\n$fingerprint\n\nCompare this fingerprint with the device administrator before trusting it.',
-            action: 'Trust this host',
-          );
-          if (!accepted ||
-              tab.closed ||
-              _disposed ||
-              owner != vault.username ||
-              attempt != tab.generation) {
-            return false;
-          }
-          await vault.trust(endpoint, fingerprint);
-          return true;
-        },
+        onVerifyHostKey: (type, bytes) => verifySshHost(
+          context,
+          vault,
+          endpoint,
+          type,
+          utf8.decode(bytes),
+          () =>
+              !tab.closed &&
+              !_disposed &&
+              owner == vault.username &&
+              attempt == tab.generation,
+        ),
       );
       final pty = SSHPtyConfig(
         width: tab.terminal.viewWidth,
@@ -387,7 +366,7 @@ class _CredentialsPanelState extends State<CredentialsPanel> {
             contentPadding: EdgeInsets.zero,
             title: const Text('Collect host metrics over SSH'),
             subtitle: const Text(
-              'Read-only checks while the app is open. Verify this device in SSH shell first.',
+              'Read-only checks while the app is open. Confirm the SSH fingerprint when prompted.',
             ),
             value: _collect,
             onChanged: (value) => setState(() {

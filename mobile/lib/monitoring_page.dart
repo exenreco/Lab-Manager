@@ -5,6 +5,7 @@ import 'health.dart';
 import 'ui.dart';
 import 'ads.dart';
 import 'vault.dart';
+import 'ssh_host_trust.dart';
 import 'terminal_page.dart';
 import 'metric_charts.dart';
 
@@ -26,6 +27,47 @@ class MonitoringPage extends StatefulWidget {
 
 class _MonitoringPageState extends State<MonitoringPage> {
   String? _selected;
+  bool _verifying = false;
+
+  Future<void> _refresh(Device device) async {
+    if (_verifying) return;
+    final vault = widget.vault, health = widget.health, owner = vault.username;
+    final endpoint = '${device.ip}:${device.sshPort}';
+    bool current() =>
+        mounted &&
+        widget.vault == vault &&
+        owner == vault.username &&
+        vault.devices.any(
+          (d) => d.key == device.key && d.data['collect_host_metrics'] == true,
+        ) &&
+        vault.credential(device.key) != null;
+    if (current() && vault.trusted(endpoint) == null) {
+      setState(() => _verifying = true);
+      try {
+        final (type, fingerprint) = await readMonitoringHostKey(device);
+        if (!mounted || !current()) return;
+        await verifySshHost(
+          context,
+          vault,
+          endpoint,
+          type,
+          fingerprint,
+          current,
+        );
+      } catch (error) {
+        if (mounted && current()) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('SSH verification failed: $error')),
+          );
+        }
+      } finally {
+        if (mounted) setState(() => _verifying = false);
+      }
+      if (!current()) return;
+    }
+    await health.refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     final devices = widget.vault.devices, health = widget.health;
@@ -211,7 +253,9 @@ class _MonitoringPageState extends State<MonitoringPage> {
                       children: [
                         IconButton(
                           tooltip: 'Refresh checks',
-                          onPressed: health.busy ? null : health.refresh,
+                          onPressed: health.busy || _verifying
+                              ? null
+                              : () => _refresh(device),
                           icon: const Glyph('refresh-cw'),
                         ),
                         IconButton(
@@ -221,20 +265,28 @@ class _MonitoringPageState extends State<MonitoringPage> {
                         ),
                         IconButton(
                           tooltip: 'SSH settings',
-                          onPressed: () async {
-                            final saved = await showPanel<Map<String, dynamic>>(
-                              context,
-                              CredentialsPanel(
-                                vault: widget.vault,
-                                device: device,
-                                monitoringSettings: true,
-                              ),
-                            );
-                            if (saved != null) {
-                              health.resetDevice(device.ip);
-                              await health.refresh();
-                            }
-                          },
+                          onPressed: _verifying
+                              ? null
+                              : () async {
+                                  final saved =
+                                      await showPanel<Map<String, dynamic>>(
+                                        context,
+                                        CredentialsPanel(
+                                          vault: widget.vault,
+                                          device: device,
+                                          monitoringSettings: true,
+                                        ),
+                                      );
+                                  if (saved != null && mounted) {
+                                    health.resetDevice(device.ip);
+                                    final updated = widget.vault.devices
+                                        .where((d) => d.ip == device.ip)
+                                        .firstOrNull;
+                                    if (updated != null) {
+                                      await _refresh(updated);
+                                    }
+                                  }
+                                },
                           icon: const Glyph('settings'),
                         ),
                       ],
@@ -298,7 +350,7 @@ class _MonitoringPageState extends State<MonitoringPage> {
                     if (device.data['collect_host_metrics'] != true) ...[
                       const SizedBox(height: 10),
                       const Text(
-                        'Use SSH settings to enable host metrics and save SSH access. Open SSH shell once to verify the device fingerprint.',
+                        'Use SSH settings to enable host metrics and save SSH access. Confirm the SSH fingerprint when prompted.',
                         style: TextStyle(color: Colors.grey, fontSize: 12),
                       ),
                     ],

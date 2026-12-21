@@ -24,6 +24,7 @@ pub fn show(ui: &mut egui::Ui, monitoring: &mut Monitoring, server: &Server) {
     }
     let h = monitoring.database.devices.entry(key(server)).or_default();
     let mut config_changed = false;
+    let mut verify = false;
     ui.separator();
     row(ui, "Monitoring", 0, |ui| {
         config_changed |= ui.checkbox(&mut h.config.enabled, "Enabled").changed();
@@ -47,9 +48,13 @@ pub fn show(ui: &mut egui::Ui, monitoring: &mut Monitoring, server: &Server) {
             .changed();
     });
     row(ui, "Host metrics", 0, |ui| {
-        config_changed |= ui
+        if ui
             .checkbox(&mut h.config.host_metrics, "Collect over SSH")
-            .changed();
+            .changed()
+        {
+            config_changed = true;
+            verify = h.config.host_metrics;
+        }
     });
     ui.separator();
     egui::CollapsingHeader::new("SSH Setting").default_open(true).show(ui, |ui| {
@@ -78,7 +83,7 @@ pub fn show(ui: &mut egui::Ui, monitoring: &mut Monitoring, server: &Server) {
         if h.config.platform == Platform::Unifi {
             ui.small("UniFi consoles use their console SSH credentials; APs and switches use their configured device SSH credentials. SSH must be enabled on the device. Metrics depend on firmware access to /proc.");
         }
-        ui.small("Use an SSH key/agent, or save a password encrypted for this computer user. Verify the host key through SSH Shell first.");
+        ui.small("Use an SSH key/agent, or save a password encrypted for this computer user. Confirm the SSH fingerprint here on first connection.");
         let mut auth = if h.config.uses_password() {
             AuthMode::Password
         } else {
@@ -99,15 +104,18 @@ pub fn show(ui: &mut egui::Ui, monitoring: &mut Monitoring, server: &Server) {
         });
         if auth != before {
             h.config.auth_mode = Some(auth);
+            verify = true;
             config_changed = true;
             monitoring.password_draft = Default::default();
             monitoring.credential_message.clear();
         }
         if auth == AuthMode::Key {
             row(ui, "Private key", 0, |ui| {
-                config_changed |= ui.add(egui::TextEdit::singleline(&mut h.config.identity_file)
+                let key_path = ui.add(egui::TextEdit::singleline(&mut h.config.identity_file)
                     .hint_text(egui::RichText::new("~/.ssh/id_ed25519").color(Color32::from_gray(100)))
-                    .char_limit(4096).margin(egui::vec2(10.0,9.0)).desired_width(f32::INFINITY)).changed();
+                    .char_limit(4096).margin(egui::vec2(10.0,9.0)).desired_width(f32::INFINITY));
+                config_changed |= key_path.changed();
+                verify |= key_path.lost_focus();
             });
             ui.small("Enter the private key file path, not the public key or key contents. Leave empty for OpenSSH defaults/agent. Passphrase-protected keys need an unlocked SSH agent for background checks.");
             if let Err(error) = h.config.ssh_identity() { ui.colored_label(Color32::from_rgb(230,95,95),error); }
@@ -148,6 +156,7 @@ pub fn show(ui: &mut egui::Ui, monitoring: &mut Monitoring, server: &Server) {
                     ) {
                         Ok(id) => {
                             h.config.password_id = Some(id);
+                            verify = true;
                             monitoring.password_draft = Default::default();
                             monitoring.credential_message =
                                 "SSH password saved encrypted. Retrying monitoring.".into();
@@ -203,6 +212,12 @@ pub fn show(ui: &mut egui::Ui, monitoring: &mut Monitoring, server: &Server) {
     });
     config_changed |= service_settings(ui, &mut h.config.services);
     ui.small("History stores the latest 1,440 checks per device. Alerts are sent on changes; certificates warn at 30 days. Linux collectors also support Proxmox hosts. Select Dell iDRAC / RACADM for iDRAC hardware health, fans, temperatures, power and storage. Other appliances use port/web checks unless they expose a compatible collector.");
+    if h.config.enabled
+        && h.config.host_metrics
+        && (ui.button("Verify SSH host & retry").clicked() || verify)
+    {
+        monitoring.verify_and_refresh(key(server));
+    }
     if config_changed {
         monitoring.save();
         monitoring.refresh();

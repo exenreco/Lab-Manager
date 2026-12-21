@@ -31,6 +31,9 @@ pub enum AuthMode {
 pub struct Config {
     pub enabled: bool,
     pub host_metrics: bool,
+    /// Set only on a single user-initiated worker snapshot.
+    #[serde(skip)]
+    pub verify_host: bool,
     pub platform: Platform,
     pub platform_detected: bool,
     pub interval: u64,
@@ -50,6 +53,7 @@ impl Default for Config {
         Self {
             enabled: true,
             host_metrics: false,
+            verify_host: false,
             platform: Platform::Linux,
             platform_detected: false,
             interval: 60,
@@ -151,6 +155,7 @@ pub struct Monitoring {
     pub password_draft: zeroize::Zeroizing<String>,
     pub password_target: Option<String>,
     pub credential_message: String,
+    verify_next: Option<String>,
     pub offline: HashSet<String>,
     pub desktop_notices: Vec<String>,
     path: Option<PathBuf>,
@@ -214,6 +219,7 @@ impl Monitoring {
             return;
         }
         self.paused = paused;
+        self.verify_next = None;
         self.cancel.store(true, Ordering::Relaxed);
         self.receiver = None;
         self.busy.clear();
@@ -222,6 +228,12 @@ impl Monitoring {
         if paused {
             self.settings_open = false;
             self.password_draft = Default::default();
+        }
+    }
+    pub fn verify_and_refresh(&mut self, device: String) {
+        if !self.paused {
+            self.last.remove(&device);
+            self.verify_next = Some(device);
         }
     }
     pub fn refresh(&mut self) {
@@ -354,7 +366,7 @@ impl Monitoring {
         if self.paused || self.receiver.is_some() || !self.error.is_empty() {
             return notices;
         }
-        let due: Vec<_> = servers
+        let mut due: Vec<_> = servers
             .iter()
             .filter_map(|server| {
                 let k = key(server);
@@ -375,6 +387,11 @@ impl Monitoring {
                 .then(|| (server.clone(), k, config.clone()))
             })
             .collect();
+        if let Some(selected) = self.verify_next.take() {
+            for (_, k, config) in &mut due {
+                config.verify_host = *k == selected && config.host_metrics;
+            }
+        }
         if due.is_empty() {
             return notices;
         }
@@ -484,6 +501,27 @@ pub fn conditions(s: &Sample, c: &Config) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn verification_is_not_restored_or_replayed_after_pause() {
+        let config = super::Config {
+            verify_host: true,
+            ..Default::default()
+        };
+        let json = serde_json::to_string(&config).unwrap();
+        assert!(!json.contains("verify_host"));
+        assert!(
+            !serde_json::from_str::<super::Config>(r#"{"verify_host":true}"#)
+                .unwrap()
+                .verify_host
+        );
+        let mut monitoring = super::Monitoring::default();
+        monitoring.verify_and_refresh("selected".into());
+        assert_eq!(monitoring.verify_next.as_deref(), Some("selected"));
+        monitoring.set_paused(true);
+        monitoring.set_paused(false);
+        assert!(monitoring.verify_next.is_none());
+    }
+
     #[test]
     fn idrac_platform_is_detected_once_without_overwriting_credentials_or_later_choices() {
         let mut server = super::Server::new("192.0.2.9".parse().unwrap());
