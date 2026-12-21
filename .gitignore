@@ -15,3 +15,11 @@
 /release-private/
 __pycache__/
 *.py[cod]
+
+# Finder metadata, native builds, and local review recordings and exports
+.DS_Store
+/native/macos/build/
+/output/
+
+# Xcode's project-only copy of the tracked Runner.xcworkspace lockfile
+/mobile/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
