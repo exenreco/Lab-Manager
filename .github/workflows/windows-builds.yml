@@ -1,0 +1,28 @@
+name: Windows prerelease builds
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Prepare packaging tools and dependency notices
+        shell: pwsh
+        run: |
+          if (!(Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe')) {
+            choco install innosetup --version=6.4.3 -y --no-progress
+          }
+          cargo fetch --locked
+      - name: Build installer and portable ZIP with a per-run test certificate
+        shell: pwsh
+        run: ./scripts/release.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lab-Manager-Windows
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30

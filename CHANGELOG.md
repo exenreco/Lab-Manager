@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.6
+
+- Added first-use SSH fingerprint verification in Monitoring for passwords and SSH keys on desktop and mobile. Background checks remain strict.
+- Removed private macOS window blur APIs from the desktop windowing dependency.
+- Increased the mobile build number to 4.
+
 ## 0.1.0-alpha.5 — December 10, 2026
 
 ### Added
